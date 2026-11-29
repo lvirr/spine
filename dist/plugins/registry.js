@@ -38,7 +38,9 @@
         label: def.label || def.id,
         tier: def.tier || 'free',
         description: def.description || '',
-        enabled: enabled(def.id)
+        enabled: enabled(def.id),
+        needsInput: def.needsInput === true,
+        hidden: def.hidden === true
       }));
     },
     hook(name, payload) {
@@ -66,33 +68,63 @@
       }
     },
     renderPanel(container, onChange) {
-      if (!container) return;
+      if (!container) return 0;
+      const visible = api.list().filter(item => !item.hidden);
       container.innerHTML = '';
-      for (const item of api.list()) {
-        const row = document.createElement('label');
-        row.style.cssText = 'display:flex;gap:8px;align-items:flex-start;margin:8px 0;cursor:pointer;';
-        const box = document.createElement('input');
-        box.type = 'checkbox';
-        box.checked = item.enabled;
-        box.dataset.plugin = item.id;
-        const text = document.createElement('span');
-        text.textContent = `${item.label} · ${item.tier}`;
-        text.title = item.description;
-        row.append(box, text);
-        container.appendChild(row);
-        box.addEventListener('change', async () => {
-          const wanted = box.checked;
-          box.disabled = true;
-          try {
-            await onChange(item.id, wanted);
-          } catch (err) {
-            box.checked = !wanted;
-            container.setAttribute('data-error', err.message || 'toggle_failed');
-          } finally {
-            box.disabled = false;
+      if (!visible.length) return 0;
+
+      const groups = [
+        { label: 'On/off', items: visible.filter(item => item.needsInput) },
+        { label: 'Always on', items: visible.filter(item => !item.needsInput) }
+      ];
+
+      for (const group of groups) {
+        if (!group.items.length) continue;
+        const heading = document.createElement('div');
+        heading.className = 'plugin-group-label';
+        heading.textContent = group.label;
+        heading.style.cssText = 'margin:10px 0 2px;font-size:.66rem;letter-spacing:.9px;text-transform:uppercase;color:var(--muted);';
+        container.appendChild(heading);
+
+        for (const item of group.items) {
+          const row = document.createElement('label');
+          row.style.cssText = 'display:flex;gap:8px;align-items:flex-start;margin:8px 0;';
+          row.style.cursor = item.needsInput ? 'pointer' : 'default';
+          if (!item.needsInput) row.style.opacity = '0.5';
+
+          const box = document.createElement('input');
+          box.type = 'checkbox';
+          box.checked = item.enabled;
+          box.dataset.plugin = item.id;
+          box.disabled = !item.needsInput;
+
+          const text = document.createElement('span');
+          text.textContent = item.needsInput
+            ? `${item.label} · ${item.tier}`
+            : `${item.label} · ${item.enabled ? 'always on' : 'off by config'}`;
+          text.title = item.description;
+
+          row.appendChild(box);
+          row.appendChild(text);
+          container.appendChild(row);
+
+          if (item.needsInput) {
+            box.addEventListener('change', async () => {
+              const wanted = box.checked;
+              box.disabled = true;
+              try {
+                await onChange(item.id, wanted);
+              } catch (err) {
+                box.checked = !wanted;
+                container.setAttribute('data-error', err.message || 'toggle_failed');
+              } finally {
+                box.disabled = false;
+              }
+            });
           }
-        });
+        }
       }
+      return visible.length;
     }
   };
 

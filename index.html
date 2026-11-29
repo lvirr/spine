@@ -82,7 +82,7 @@
   }
   .auth-modal { position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.55); z-index:1000; padding:20px; }
   .auth-modal.open { display:flex; }
-  .auth-card { width:min(420px,100%); background:rgba(18,8,30,.96); border:1px solid rgba(180,107,255,.35); border-radius:16px; padding:18px; box-shadow:0 20px 60px rgba(0,0,0,.45); }
+  .auth-card { width:min(420px,100%); max-height:calc(100vh - 40px); overflow-y:auto; background:rgba(18,8,30,.96); border:1px solid rgba(180,107,255,.35); border-radius:16px; padding:18px; box-shadow:0 20px 60px rgba(0,0,0,.45); }
   .auth-card h3 { margin:0 0 10px; font-size:1rem; color:#fff; }
   .auth-card p { margin:0 0 12px; font-size:.78rem; color:var(--muted); }
   .auth-card label { display:block; font-size:.72rem; color:var(--muted); margin:8px 0 4px; }
@@ -95,57 +95,7 @@
   .pro-upgrade strong { color:var(--neon2); }
   .pro-upgrade button { margin-top:8px; padding:6px 12px; border-radius:999px; border:1px solid var(--neon2); background:transparent; color:var(--neon2); font-size:.72rem; font-weight:700; cursor:pointer; }
   .pro-upgrade button:disabled { opacity:.55; cursor:not-allowed; }
-  .logo {
-    display: inline-flex;
-    align-items: center;
-    gap: 14px;
-    position: relative;
-  }
-  .logo-img {
-    width: clamp(360px, 54vw, 660px);
-    height: auto;
-    display: block;
-    filter: drop-shadow(0 0 18px rgba(180,107,255,.35));
-  }
-  .logo-mark {
-    width: 44px;
-    height: 44px;
-    display: grid; place-items: center;
-  }
-  .logo-mark svg { width: 100%; height: 100%; filter: drop-shadow(0 0 14px rgba(0,212,255,.55)); }
-  .logo-mark .cord { animation: logoCord 3s ease-in-out infinite; }
-  @keyframes logoCord {
-    0%, 100% { opacity: .5; }
-    50% { opacity: 1; }
-  }
-  .logo-text {
-    font-family: 'Roboto', -apple-system, "Segoe UI", Arial, sans-serif;
-    font-size: clamp(1.7rem, 5vw, 2.9rem);
-    font-weight: 900; letter-spacing: 1px; line-height: 1;
-    color: #fff;
-    background: linear-gradient(135deg, var(--logo-blue), var(--logo-cyan));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    filter: drop-shadow(0 0 14px rgba(43,108,244,.55));
-  }
-  .logo-tagline {
-    margin-top: 10px;
-    font-size: 1rem;
-    font-weight: 800;
-    text-transform: uppercase;
-    text-align: center;
-    line-height: 1.5;
-    opacity: 0;
-    animation: logoTagline 1.4s ease forwards .7s;
-    display: inline-flex;
-    gap: 0;
-    align-items: baseline;
-  }
-  .tag-half { padding: 0 3px; border-radius: 2px; }
-  .tag-half--a { color: #fff; background: #000; border: 1px solid #fff; }
-  .tag-half--b { color: #000; background: #fff; }
-  @keyframes logoTagline { to { opacity: 1; } }
+
 
   .stage {
     position: relative;
@@ -279,25 +229,25 @@
     z-index: 0;
     pointer-events: none;
   }
-  .agent-card[data-agent="brainy"]:not(.open) .agent-card__thumb,
+  .agent-card[data-agent="spine"]:not(.open) .agent-card__thumb,
   .agent-card[data-agent="booki"]:not(.open) .agent-card__thumb,
   .agent-cards.round-cards .agent-card[data-agent="shopi"]:not(.open) .agent-card__thumb,
   .agent-cards.round-cards .agent-card[data-agent="brandi"]:not(.open) .agent-card__thumb,
   .agent-cards.round-cards .agent-card[data-agent="marki"]:not(.open) .agent-card__thumb { display: block; }
-  .agent-card[data-agent="brainy"].open .agent-card__thumb,
+  .agent-card[data-agent="spine"].open .agent-card__thumb,
   .agent-card[data-agent="booki"].open .agent-card__thumb,
   .agent-card[data-agent="shopi"].open .agent-card__thumb,
   .agent-card[data-agent="brandi"].open .agent-card__thumb,
   .agent-card[data-agent="marki"].open .agent-card__thumb { display: none; }
-  .agent-card[data-agent="brainy"]:not(.open) .agent-card__desc,
+  .agent-card[data-agent="spine"]:not(.open) .agent-card__desc,
   .agent-card[data-agent="booki"]:not(.open) .agent-card__desc {
     margin-bottom: 0;
     position: relative;
     z-index: 1;
   }
-  .agent-cards.inline-head .agent-card[data-agent="brainy"]:not(.open) .agent-card__thumb,
+  .agent-cards.inline-head .agent-card[data-agent="spine"]:not(.open) .agent-card__thumb,
   .agent-cards.inline-head .agent-card[data-agent="booki"]:not(.open) .agent-card__thumb,
-  .agent-cards.round-cards .agent-card[data-agent="brainy"]:not(.open) .agent-card__thumb,
+  .agent-cards.round-cards .agent-card[data-agent="spine"]:not(.open) .agent-card__thumb,
   .agent-cards.round-cards .agent-card[data-agent="booki"]:not(.open) .agent-card__thumb,
   .agent-cards.round-cards .agent-card[data-agent="shopi"]:not(.open) .agent-card__thumb,
   .agent-cards.round-cards .agent-card[data-agent="brandi"]:not(.open) .agent-card__thumb,
@@ -363,7 +313,7 @@
     justify-content: center;
   }
   .agent-cards.round-cards .agent-card:not(.open) .agent-card__desc { margin-top: 76px; }
-  .agent-cards.round-cards .agent-card[data-agent="brainy"]:not(.open) .agent-card__thumb,
+  .agent-cards.round-cards .agent-card[data-agent="spine"]:not(.open) .agent-card__thumb,
   .agent-cards.round-cards .agent-card[data-agent="booki"]:not(.open) .agent-card__thumb,
   .agent-cards.round-cards .agent-card[data-agent="shopi"]:not(.open) .agent-card__thumb,
   .agent-cards.round-cards .agent-card[data-agent="brandi"]:not(.open) .agent-card__thumb,
@@ -958,10 +908,6 @@
       <button class="member-btn neon" id="memberAuthBtn" type="button">Sign in</button>
       <button class="member-btn" id="memberLogoutBtn" type="button" style="display:none;">Log out</button>
     </div>
-    <div class="logo" role="banner" aria-label="Spine">
-      <img src="templates/spine-logo-final-slim.png" alt="Spine" class="logo-img">
-    </div>
-    <p class="logo-tagline"><span class="tag-half tag-half--a">Your brain</span><span class="tag-half tag-half--b"> system for AI agents</span></p>
   </header>
 
   <div class="stage" id="stage">
@@ -1019,6 +965,7 @@
     </div>
     <div id="pluginsPanel" style="display:none;margin-top:14px;padding-top:12px;border-top:1px solid rgba(94,231,255,.24);">
       <strong style="font-size:.85rem;">Plugins</strong>
+      <div style="font-size:.68rem;color:var(--muted);margin:2px 0 0;">Only plugins that need your input can be switched. The rest load automatically.</div>
       <div id="pluginsList" style="font-size:.75rem;"></div>
       <div id="pluginsMsg" class="auth-msg"></div>
     </div>
@@ -1026,7 +973,7 @@
   </div>
 </div>
 
-<!-- Files & themes popup (Brandi) -->
+<!-- Files & themes popup (My Brand) -->
 <div class="modal" id="filesModal" aria-hidden="true">
   <div class="modal__backdrop" data-close></div>
   <div class="modal__panel" role="dialog" aria-modal="true" aria-label="Client files and themes" tabindex="-1">
@@ -1047,15 +994,15 @@
 <!-- Brandi unified popup: QUIZ / CUSTOMER / APP / CREATOR slider menu -->
 <div class="modal" id="brandModal" aria-hidden="true">
   <div class="modal__backdrop" data-close></div>
-  <div class="modal__panel brand-editor" role="dialog" aria-modal="true" aria-label="Brandi" tabindex="-1">
+  <div class="modal__panel brand-editor" role="dialog" aria-modal="true" aria-label="My Brand" tabindex="-1">
     <div class="modal__head brandi-menu-head">
-      <div class="brandi-menu-slider" id="brandiMenuSlider" aria-label="Brandi menu"></div>
+      <div class="brandi-menu-slider" id="brandiMenuSlider" aria-label="My Brand menu"></div>
     </div>
     <div class="modal__body" id="brandModalBody"></div>
   </div>
 </div>
 
-<!-- QC popup (Booki) -->
+<!-- QC popup (Booking) -->
 <div class="modal" id="qcModal" aria-hidden="true">
   <div class="modal__backdrop" data-close></div>
   <div class="modal__panel" role="dialog" aria-modal="true" aria-label="Booking quality control" tabindex="-1">
@@ -1078,13 +1025,13 @@
   </div>
 </div>
 
-<script src="/plugins/config.js?v=20261129b"></script>
-<script src="/plugins/registry.js?v=20261129b"></script>
-<script src="/plugins/slider-a11y.js?v=20261129b"></script>
-<script src="/plugins/modal-a11y.js?v=20261129b"></script>
-<script src="/plugins/files-modal.js?v=20261129b"></script>
-<script src="/plugins/pro-tier.js?v=20261129b"></script>
-<script src="/plugins/mail-scraper.js?v=20261129b"></script>
+<script src="/plugins/config.js?v=20261129c"></script>
+<script src="/plugins/registry.js?v=20261129c"></script>
+<script src="/plugins/slider-a11y.js?v=20261129c"></script>
+<script src="/plugins/modal-a11y.js?v=20261129c"></script>
+<script src="/plugins/files-modal.js?v=20261129c"></script>
+<script src="/plugins/pro-tier.js?v=20261129c"></script>
+<script src="/plugins/mail-scraper.js?v=20261129c"></script>
 <script>
 // ---------- p5.js themes ----------
 // p5 loaded via CDN in <head>
@@ -1179,11 +1126,11 @@ function drawWaves() {
 // ---------- Theme: spine ----------
 // 5 groups of vertebrae, one per agent
 const SPINE_GROUPS = [
-  { name: 'BRAINY', hue: 280, from: 0,  to: 6,  desc: ['Central nervous system.', 'Routes tasks, memory & decisions.'], skill: 'taste', skillLabel: 'Taste' },
-  { name: 'BOOKI',  hue: 190, from: 7,  to: 12, desc: ['Customer service agent.', 'Books clients 09:00–17:00.'] },
-  { name: 'BRANDI', hue: 320, from: 13, to: 18, desc: ['Brand builder.', 'Logo + landing page post-meeting.'], skill: 'impeccable', skillLabel: 'Impeccable' },
-  { name: 'MARKI',  hue: 45,  from: 19, to: 23, desc: ['Content & campaigns.', 'Reels, posts, Meta ads.'], skill: 'emil-design-eng', skillLabel: 'Emil' },
-  { name: 'SHOPI',  hue: 140, from: 24, to: 25, desc: ['Orders & invoices.', 'Paid vs unpaid checkouts.'] }
+  { name: 'SPINE',  key: 'spine', avatar: 'brainy', hue: 280, from: 0,  to: 6,  desc: ['YOUR BRAIN SYSTEM FOR AI AGENTS'], skill: 'taste', skillLabel: 'Taste' },
+  { name: 'BOOKING', key: 'booki',  hue: 190, from: 7,  to: 12, desc: ['Customer service agent.', 'Books clients 09:00–17:00.'] },
+  { name: 'MY BRAND', key: 'brandi', hue: 320, from: 13, to: 18, desc: ['Brand builder.', 'Logo + landing page post-meeting.'], skill: 'impeccable', skillLabel: 'Impeccable' },
+  { name: 'MARKET', key: 'marki',   hue: 45,  from: 19, to: 23, desc: ['Content & campaigns.', 'Reels, posts, Meta ads.'], skill: 'emil-design-eng', skillLabel: 'Emil' },
+  { name: 'PAYMENTS', key: 'shopi', hue: 140, from: 24, to: 25, desc: ['Orders & invoices.', 'Paid vs unpaid checkouts.'] }
 ];
 
 // ---------- Theme: spine (brand spine image) ----------
@@ -1305,7 +1252,7 @@ function escCard(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
-// ---------- Shared modal focus management (files, Brandi, QC, auth) ----------
+// ---------- Shared modal focus management (files, My Brand, QC, auth) ----------
 // Keeps focus inside the active dialog and returns it to the trigger on close.
 const SPINE_FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 const spineModalReturnFocus = new WeakMap();
@@ -1368,21 +1315,21 @@ document.addEventListener('click', spineModalClick);
 // funny robo avatars — one variant per agent
 function roboSVG(kind) {
   const eyes = {
-    brainy: '<circle cx="12" cy="15" r="2"/><circle cx="20" cy="15" r="2"/>',
+    spine:  '<circle cx="12" cy="15" r="2"/><circle cx="20" cy="15" r="2"/>',
     booki:  '<path d="M10 16l2-2 2 2"/><path d="M18 16l2-2 2 2"/>',
     brandi: '<circle cx="12" cy="15" r="2"/><path d="M18 15h4"/>',
     marki:  '<rect x="10" y="13" width="4" height="4" rx="1"/><rect x="18" y="13" width="4" height="4" rx="1"/>',
     shopi:  '<circle cx="12" cy="15" r="1.6"/><circle cx="20" cy="15" r="1.6"/>'
   };
   const mouths = {
-    brainy: '<path d="M12 20h8"/>',
+    spine:  '<path d="M12 20h8"/>',
     booki:  '<path d="M12 20q4 3 8 0"/>',
     brandi: '<path d="M12 20q4 2 8 0"/>',
     marki:  '<path d="M11 21l2-2 2 2 2-2 2 2"/>',
     shopi:  '<path d="M12 20h8"/><path d="M16 20v2"/>'
   };
   const antennas = {
-    brainy: '<line x1="16" y1="8" x2="16" y2="4"/><circle cx="16" cy="3" r="1.8" fill="currentColor"/>',
+    spine:  '<line x1="16" y1="8" x2="16" y2="4"/><circle cx="16" cy="3" r="1.8" fill="currentColor"/>',
     booki:  '<line x1="13" y1="8" x2="11" y2="4"/><line x1="19" y1="8" x2="21" y2="4"/><circle cx="11" cy="3.4" r="1.4" fill="currentColor"/><circle cx="21" cy="3.4" r="1.4" fill="currentColor"/>',
     brandi: '<line x1="16" y1="8" x2="16" y2="4"/><path d="M16 1.5l1.2 2.5h-2.4z" fill="currentColor"/>',
     marki:  '<line x1="12" y1="8" x2="10" y2="4"/><line x1="20" y1="8" x2="22" y2="4"/>',
@@ -1392,9 +1339,9 @@ function roboSVG(kind) {
     <rect x="5" y="8" width="22" height="17" rx="6" fill="rgba(0,0,0,.35)" stroke="currentColor" stroke-width="1.4"/>
     <rect x="2" y="14" width="3" height="6" rx="1.5" fill="currentColor"/>
     <rect x="27" y="14" width="3" height="6" rx="1.5" fill="currentColor"/>
-    <g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">${antennas[kind] || antennas.brainy}</g>
-    <g fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linecap="round">${eyes[kind] || eyes.brainy}</g>
-    <g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">${mouths[kind] || mouths.brainy}</g>
+    <g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">${antennas[kind] || antennas.spine}</g>
+    <g fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linecap="round">${eyes[kind] || eyes.spine}</g>
+    <g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">${mouths[kind] || mouths.spine}</g>
     <circle cx="8" cy="21" r=".8" fill="currentColor" opacity=".55"/>
     <circle cx="24" cy="21" r=".8" fill="currentColor" opacity=".55"/>
   </svg>`;
@@ -1496,7 +1443,7 @@ async function openCustomerAppFrame() {
 
 function actionsBody(key) {
   const events = (spineData.activity || [])
-    .filter(e => key === 'brainy' || e.agent === key)
+    .filter(e => key === 'spine' || e.agent === key)
     .slice(0, 4);
   if (!events.length) {
     return `<ul class="acts"><li><span>No activity recorded for this client yet.</span><time>—</time></li></ul>`;
@@ -1521,7 +1468,7 @@ function agentBody(key) {
 // Kept in card style; the standalone panels below remain untouched until removed.
 function sectionContent(key) {
   const S = {
-    spine: `<div class="output">Agents: Booki · Brandi · Marki · Shopi\nStatus: online\nMemory: synced\nRouting: active</div>`,
+    spine: `<div class="output">Agents: Booking · My Brand · Market · Payments\nStatus: online\nMemory: synced\nRouting: active</div>`,
     booki: `<div class="grid-slots" id="slots"></div>
 <div class="row">
   <button class="btn neon" id="bookBtn">Book selected slot</button>
@@ -1671,7 +1618,7 @@ function computeCardLayout() {
     const y = topY + t * (botY - topY);
     const side = gi % 2 === 0 ? 1 : -1;
     const x = side > 0 ? cx + spineHalf + gap : cx - spineHalf - gap - boxW;
-    const h = (g.name === 'BRAINY' || g.name === 'BOOKI') ? thumbCardH : boxH;
+    const h = (g.name === 'SPINE' || g.name === 'BOOKING') ? thumbCardH : boxH;
     const top = Math.max(6, Math.min(y - h / 2, H - h - 6));
     return { x, y: top, w: boxW, h, side, t, padX, padY, nameSize, descSize };
   });
@@ -1870,7 +1817,7 @@ function toggleCard(gi) {
   layoutCards(false);
   updateSliderMeta();
   // the agent cards now replace the removed agent chips: open the matching panel
-  const key = SPINE_GROUPS[gi].name.toLowerCase();
+  const key = SPINE_GROUPS[gi].key || SPINE_GROUPS[gi].name.toLowerCase();
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('open'));
   const panel = document.getElementById('panel-' + key);
   if (!wasOpen && panel) {
@@ -1884,14 +1831,14 @@ function toggleCard(gi) {
 
 function buildAgentCards() {
   SPINE_GROUPS.forEach((g, gi) => {
-    const key = g.name.toLowerCase();
+    const key = g.key || g.name.toLowerCase();
     const el = document.createElement('div');
     el.className = 'agent-card';
     el.dataset.agent = key;
     el.style.setProperty('--accent', `hsl(${g.hue} 90% 62%)`);
     const bodyElAccent = `hsl(${g.hue} 90% 62%)`;
-    const thumb = (key === 'brainy' || key === 'booki')
-      ? `<img class="agent-card__thumb" src="templates/avatars/${key}.png" alt="${escCard(g.name)} avatar">`
+    const thumb = (key === 'spine' || key === 'booki')
+      ? `<img class="agent-card__thumb" src="templates/avatars/${(g.avatar || key)}.png" alt="${escCard(g.name)} avatar">`
       : agentFeatureImage(key);
     const skillBadge = g.skillLabel ? `<span class="skill-badge" title="Powered by ${escCard(g.skillLabel)} skill">${escCard(g.skillLabel)}</span>` : '';
     el.innerHTML = `
@@ -2081,7 +2028,7 @@ function closeFilesModal() {
   spineCloseModal(filesModal);
 }
 
-// ---------- Brandi unified popup: QUIZ / APP / CREATOR slider menu ----------
+// ---------- My Brand unified popup: QUIZ / APP / CREATOR slider menu ----------
 const brandModal = document.getElementById('brandModal');
 const brandModalBody = document.getElementById('brandModalBody');
 const brandiMenuSlider = document.getElementById('brandiMenuSlider');
@@ -2466,7 +2413,7 @@ function renderBrandiMenuContent(item) {
   }
 }
 
-// The client Brandi is building for — every published app is tagged with it,
+// The client My Brand is building for — every published app is tagged with it,
 // which is what the Client dashboard link lists back.
 const BRANDI_CUSTOMER = 'Neon Wellness';
 const BRANDI_CUSTOMER_KEY = 'neon-wellness';
@@ -3064,7 +3011,7 @@ function syncTranscriptToBrandi(md, opts = {}) {
   } catch (err) {}
 }
 function onBrandDesignChange(opts = {}) {
-  // update .md for brand app when template/theme color change and reload into Brandi transcript
+  // update .md for brand app when template/theme color change and reload into My Brand transcript
   _brandDesignDirty = true;
   _brandDesignChangeSeq += 1;
   const updated = buildLatestAppMd();
@@ -3249,9 +3196,9 @@ function renderLandingView() {
       <h2 style="font-size:1rem;margin:0 0 10px;text-transform:uppercase;letter-spacing:.8px;color:var(--neon2);">Preview</h2>
       <div class="landing-frame" style="background:${_timg?`url('${_timg}') center/cover`:'transparent'};min-height:120px;">
         <h1 style="font-size:32px;margin:0 0 8px">${escCard(brandState.brandName || 'Neon Wellness')}</h1>
-        <p style="color:#9b8ab8;margin:0 0 14px">Landing page generated by Brandi · theme: ${_tname}</p>
+        <p style="color:#9b8ab8;margin:0 0 14px">Landing page generated by My Brand · theme: ${_tname}</p>
         <a href="https://t.me/+16813503202" target="_blank" style="display:inline-block;padding:10px 18px;border-radius:999px;background:#5ee7ff;color:#0b0510;text-decoration:none;font-weight:800;font-size:.85rem;">Book a call</a>
-        <div class="badge" style="margin-top:10px;display:inline-block;padding:5px 9px;border-radius:6px;background:rgba(180,107,255,.2);border:1px solid rgba(180,107,255,.4);color:#5ee7ff;font-size:.7rem;font-weight:800;">Built by Brandi · Spine agents</div>
+        <div class="badge" style="margin-top:10px;display:inline-block;padding:5px 9px;border-radius:6px;background:rgba(180,107,255,.2);border:1px solid rgba(180,107,255,.4);color:#5ee7ff;font-size:.7rem;font-weight:800;">Built by My Brand · Spine agents</div>
       </div>
     </div>
     <h4 style="margin:12px 0 8px;font-size:.72rem;text-transform:uppercase;letter-spacing:.12em;color:var(--neon2);text-align:center;">TEMPALTES</h4>
@@ -4090,7 +4037,7 @@ function renderSpineBuilder() {
         btn.replaceWith(a);
       });
       const featuresHtml = exportCanvas.innerHTML.replace(/border(?!-radius)[^:"]*:[^;"]*;?/g,'').replace(/outline[^:"]*:[^;"]*;?/g,'');
-      const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escCard(brandState.brandName||'Brand')} app</title><style>:root{--primary:${v.primary};--accent:${v.accent};--bg:${v.bg};--text:${v.text};}body{font-family:${v.font};background:var(--bg);color:var(--text);margin:0;}header.site{background:var(--bg);}nav{display:flex;align-items:center;justify-content:space-between;padding:12px 24px;flex-wrap:wrap;gap:8px;}nav .brand{font-size:1.5rem;font-weight:900;color:var(--primary);letter-spacing:-.02em;}nav .menu-btn{font-size:1.2rem;padding:4px 12px;border:1px solid color-mix(in srgb,var(--primary) 30%,transparent);background:transparent;color:var(--text);border-radius:8px;cursor:pointer;}nav .menu-list{display:none;flex-direction:column;gap:6px;width:100%;}nav .menu-list.open{display:flex;}nav .menu-list a{color:var(--text);text-decoration:none;padding:8px 12px;border-radius:8px;background:color-mix(in srgb,var(--text) 6%,transparent);font-weight:600;}nav .menu-list a:hover{color:var(--primary);}section{max-width:960px;margin:0 auto 24px;padding:0 24px;}h1{color:var(--primary);} .el,.el-card{background:transparent;border:none;outline:none;border-radius:0;padding:0;margin:12px 0;box-shadow:none;}.grid,.el-col{display:block;}img{max-width:100%;border-radius:8px;}button,.btn{background:var(--primary);color:var(--bg);border:none;border-radius:999px;padding:10px 18px;font-weight:800;cursor:pointer;}button.neon,.btn.neon{box-shadow:0 0 16px color-mix(in srgb,var(--primary) 45%,transparent);} .hero{position:relative;min-height:320px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:linear-gradient(135deg,var(--primary),var(--accent));}.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.35;}.hero h1{position:relative;z-index:1;font-size:clamp(2.2rem,7vw,4rem);font-weight:900;color:#fff;text-shadow:0 4px 18px rgba(0,0,0,.7);margin:0;letter-spacing:-.03em;text-align:center;padding:0 16px;}.hero p{opacity:.85;position:relative;z-index:1;}</style></head><body><header class="site"><nav><span class="brand">${escCard(brandState.brandName||'Brand')}</span><button class="menu-btn" aria-label="Menu" onclick="document.querySelector('.menu-list').classList.toggle('open')">☰</button><div class="menu-list"><a href="#">Home</a><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#contact">Contact</a></div></nav><div class="hero"><img src="https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=1200&q=60" alt="header"><h1>${escCard(brandState.brandName||'Brand')}</h1><p>Landing page generated by Brandi · theme: ${escCard(tpl?tpl.name:'Spine')}</p></div></header><section id="features">${featuresHtml}</section><footer style="text-align:center;padding:30px;opacity:.5;font-size:.8rem;">© ${escCard(brandState.brandName||'Brand')} · Built by Spine</footer></body></html>`;
+      const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escCard(brandState.brandName||'Brand')} app</title><style>:root{--primary:${v.primary};--accent:${v.accent};--bg:${v.bg};--text:${v.text};}body{font-family:${v.font};background:var(--bg);color:var(--text);margin:0;}header.site{background:var(--bg);}nav{display:flex;align-items:center;justify-content:space-between;padding:12px 24px;flex-wrap:wrap;gap:8px;}nav .brand{font-size:1.5rem;font-weight:900;color:var(--primary);letter-spacing:-.02em;}nav .menu-btn{font-size:1.2rem;padding:4px 12px;border:1px solid color-mix(in srgb,var(--primary) 30%,transparent);background:transparent;color:var(--text);border-radius:8px;cursor:pointer;}nav .menu-list{display:none;flex-direction:column;gap:6px;width:100%;}nav .menu-list.open{display:flex;}nav .menu-list a{color:var(--text);text-decoration:none;padding:8px 12px;border-radius:8px;background:color-mix(in srgb,var(--text) 6%,transparent);font-weight:600;}nav .menu-list a:hover{color:var(--primary);}section{max-width:960px;margin:0 auto 24px;padding:0 24px;}h1{color:var(--primary);} .el,.el-card{background:transparent;border:none;outline:none;border-radius:0;padding:0;margin:12px 0;box-shadow:none;}.grid,.el-col{display:block;}img{max-width:100%;border-radius:8px;}button,.btn{background:var(--primary);color:var(--bg);border:none;border-radius:999px;padding:10px 18px;font-weight:800;cursor:pointer;}button.neon,.btn.neon{box-shadow:0 0 16px color-mix(in srgb,var(--primary) 45%,transparent);} .hero{position:relative;min-height:320px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:linear-gradient(135deg,var(--primary),var(--accent));}.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.35;}.hero h1{position:relative;z-index:1;font-size:clamp(2.2rem,7vw,4rem);font-weight:900;color:#fff;text-shadow:0 4px 18px rgba(0,0,0,.7);margin:0;letter-spacing:-.03em;text-align:center;padding:0 16px;}.hero p{opacity:.85;position:relative;z-index:1;}</style></head><body><header class="site"><nav><span class="brand">${escCard(brandState.brandName||'Brand')}</span><button class="menu-btn" aria-label="Menu" onclick="document.querySelector('.menu-list').classList.toggle('open')">☰</button><div class="menu-list"><a href="#">Home</a><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#contact">Contact</a></div></nav><div class="hero"><img src="https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=1200&q=60" alt="header"><h1>${escCard(brandState.brandName||'Brand')}</h1><p>Landing page generated by My Brand · theme: ${escCard(tpl?tpl.name:'Spine')}</p></div></header><section id="features">${featuresHtml}</section><footer style="text-align:center;padding:30px;opacity:.5;font-size:.8rem;">© ${escCard(brandState.brandName||'Brand')} · Built by Spine</footer></body></html>`;
       onBrandDesignChange();
       const mdToSave = brandState.md || buildLatestAppMd();
       const { data, base } = await postBrandApp({
@@ -4178,7 +4125,7 @@ function renderEditView() {
     _editMd.addEventListener('input', fitMd);
     fitMd();
   }
-  // latest updates/conversation loaded into Brandi transcript input
+  // latest updates/conversation loaded into My Brand transcript input
   syncTranscriptToBrandi((_editMd && _editMd.value) || buildLatestAppMd());
   if (brandState.published) showPublished(brandState.published);
 
@@ -4261,7 +4208,7 @@ async function publishBrandApp() {
     clearTimeout(_brandSaveTimer);
     _brandSaveTimer = null;
     _brandDesignDirty = false;
-    // reload latest saved .md (project updates/conversation) into Brandi transcript box
+    // reload latest saved .md (project updates/conversation) into My Brand transcript box
     syncTranscriptToBrandi(data.source, { updateEditor: true });
 
     const origin = /^https?:/i.test(String(data.url || '')) ? '' : (base || publicOrigin());
@@ -4369,10 +4316,10 @@ if (_brandEditTopBtn) _brandEditTopBtn.addEventListener('click', async (e) => {
   const _be = document.getElementById('brandEditBtn'); if (_be) _be.style.display = 'none';
 });
 
-// Open the built landing page (Brandi → the built page, standalone)
+// Open the built landing page (My Brand → the built page, standalone)
 function openBuiltLanding() {
   const html = `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Neon Wellness · Built by Brandi</title>
+<html lang="en"><head><meta charset="utf-8"><title>Neon Wellness · Built by My Brand</title>
 <style>
 body{margin:0;font-family:Arial,sans-serif;background:#0b0510;color:#efe4ff;display:grid;place-items:center;min-height:100vh}
 main{text-align:center;padding:40px}
@@ -4385,9 +4332,9 @@ a:hover{filter:brightness(1.15)}
 <body>
 <main>
   <h1>Neon Wellness</h1>
-  <p>Landing page generated by Brandi · theme: Neon Bloom</p>
+  <p>Landing page generated by My Brand · theme: Neon Bloom</p>
   <a href="https://t.me/+16813503202" target="_blank">Book a call</a>
-  <div class="badge">Built by Brandi · Spine agents</div>
+  <div class="badge">Built by My Brand · Spine agents</div>
 </main>
 </body></html>`;
   const blob = new Blob([html], { type: 'text/html' });
@@ -4419,7 +4366,7 @@ const ring = document.getElementById('ring');
 const slideDesc = document.getElementById('slideDesc');
 
 const descriptions = {
-  spine: "Central nervous system — routes tasks, memory & decisions across all agents.",
+  spine: "YOUR BRAIN SYSTEM FOR AI AGENTS",
   booki: "Customer service — books clients 09:00–17:00 via chat-quiz and voice call.",
   brandi: "Brand builder — create customer brand from conversation.",
   marki: "Content & campaigns — reels, posts, Meta ads, scheduled posting.",
@@ -4460,7 +4407,7 @@ function coreEffect() {
 
 coreBtn.addEventListener('click', coreEffect);
 
-// ---------- Booki slots (workspace-backed) ----------
+// ---------- Booking slots (workspace-backed) ----------
 const slotsEl = document.getElementById('slots');
 const hours = [];
 for (let h=9; h<=16; h++) hours.push(h);
@@ -4521,7 +4468,7 @@ document.getElementById('bookBtn').addEventListener('click', async () => {
   }
 });
 
-// ---------- Booki QC (opens from Booki screen) ----------
+// ---------- Booking QC (opens from Booking screen) ----------
 const qcModal = document.getElementById('qcModal');
 const qcList = document.getElementById('qcList');
 const qcMsg = document.getElementById('qcMsg');
@@ -4549,7 +4496,7 @@ function renderQc() {
     { label: '1-hour gap between sessions respected', ok: !!b && !adjacentBusy },
     { label: 'Client confirmed via chat-quiz / voice', ok: !!b && b.status === 'pending' },
     { label: 'Calendar invite generated', ok: !!b },
-    { label: 'Booking recorded in Shopi invoices', ok: !!b && !!b.invoiceId }
+    { label: 'Booking recorded in Payments invoices', ok: !!b && !!b.invoiceId }
   ];
   checks.forEach(c => {
     const li = document.createElement('li');
@@ -4598,7 +4545,7 @@ if (_markiIgPostBtn) _markiIgPostBtn.addEventListener('click', async (e) => {
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.ok) {
       throw new Error(data.error === 'unauthorized'
-        ? 'operator token required — open Shopi and save Meta credentials first'
+        ? 'operator token required — open Payments and save Meta credentials first'
         : (data.error || data.message || `http_${res.status}`));
     }
     if (msg) { msg.style.color = 'var(--paid)'; msg.textContent = `Posted ✓ ${data.media_id || data.id || ''} (connected to Meta campaign)`; }
@@ -4621,7 +4568,7 @@ qcApproveBtn.addEventListener('click', async () => {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ amount, workspace: activeWorkspaceSlug() })
     });
-    qcMsg.textContent = `Approved ✓ invoice ${res.invoice.number} created in Shopi.`;
+    qcMsg.textContent = `Approved ✓ invoice ${res.invoice.number} created in Payments.`;
     qcMsg.style.color = 'var(--paid)';
     selectedBooking = null;
     await refreshSpineData();
@@ -4637,7 +4584,7 @@ function closeQcModal() {
   spineCloseModal(qcModal);
 }
 
-// ---------- Brandi ----------
+// ---------- My Brand ----------
 // "Brand it!" runs after quiz results are saved in brand's .md (on publish)
 function runBrandItAfterSave() {
   const txt = (brandState.md || brandState.transcript || document.getElementById('chatFile')?.value || '').trim();
@@ -4686,8 +4633,7 @@ function openAuthModal(mode = 'login') {
     if (window.SPINE_PLUGINS) {
       window.SPINE_PLUGINS.hook('authModal', { isAccount, spineMember, subtitle, proBox });
       if (pluginsPanel) {
-        pluginsPanel.style.display = '';
-        window.SPINE_PLUGINS.renderPanel(document.getElementById('pluginsList'), async (id, enabled) => {
+        const visible = window.SPINE_PLUGINS.renderPanel(document.getElementById('pluginsList'), async (id, enabled) => {
           const res = await fetch(`${apiBase()}/api/features/${encodeURIComponent(id)}`, {
             method: 'PUT', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin',
             body: JSON.stringify({ enabled })
@@ -4697,11 +4643,12 @@ function openAuthModal(mode = 'login') {
           const pluginMsg = document.getElementById('pluginsMsg');
           if (pluginMsg) pluginMsg.textContent = `${id} ${enabled ? 'on' : 'off'} · saved to ${data.source}`;
         });
+        pluginsPanel.style.display = visible ? '' : 'none';
       }
     }
   } else {
     if (title) title.textContent = isReg ? 'Create your Spine account' : 'Sign in to Spine';
-    if (subtitle) subtitle.textContent = isReg ? 'Register to use Spine.moda agents. Brandi will create your customer profile (max 2 brands).' : 'Sign in to use Spine.moda agents.';
+    if (subtitle) subtitle.textContent = isReg ? 'Register to use Spine.moda agents. My Brand will create your customer profile (max 2 brands).' : 'Sign in to use Spine.moda agents.';
     if (reg) reg.style.display = isReg ? '' : 'none';
     if (submit) submit.textContent = isReg ? 'Register' : 'Sign in';
     if (sw) sw.innerHTML = isReg ? 'Already have an account? <button id="authSwitchBtn" type="button">Sign in</button>' : 'No account? <button id="authSwitchBtn" type="button">Register</button>';
@@ -4870,7 +4817,7 @@ async function operatorFetch(url, options = {}) {
   return fetch(url, { ...options, headers: { ...(options.headers || {}), 'x-admin-token': token } });
 }
 
-// ---------- Shopi Meta Campaign ----------
+// ---------- Payments Meta Campaign ----------
 try {
 const SHOPI_META_KEY = 'spine.shopi.meta';
 // The Meta token is never persisted: localStorage is readable by any script on
@@ -5026,13 +4973,14 @@ try {
 } catch (e) { console.warn('shopi meta observer init failed', e); }
 } catch (e) { console.warn('shopi meta init failed', e); }
 
-// ---------- Marki ----------
+// ---------- Market ----------
 const tplData = [
   {name:'Canva Clean', tag:'minimal, airy'},
   {name:'Neon Promo', tag:'bold, glowing'},
   {name:'Story Reel', tag:'9:16 vertical'},
   {name:'Carousel', tag:'multi-slide'},
   {name:'Launch Card', tag:'product focus'},
+  {name:'Celtic Salt', tag:'product focus'},
 ];
 const tplEl = document.getElementById('templates');
 let selTpl = 0;
@@ -5082,7 +5030,7 @@ if (!mailHandled) {
   if (mailBox) mailBox.style.display = 'none';
 }
 
-// ---------- Shopi chart ----------
+// ---------- Payments chart ----------
 const chart = document.getElementById('chart');
 const cctx = chart.getContext('2d');
 function drawChart() {

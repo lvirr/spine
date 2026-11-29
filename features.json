@@ -23,7 +23,7 @@
       "enabled": true,
       "tier": "free",
       "label": "Workspace files modal",
-      "description": "Lists published app files for the active workspace inside Brandi."
+      "description": "Lists published app files for the active workspace inside My Brand."
     },
     "mailScraper": {
       "enabled": true,

@@ -3,6 +3,8 @@
     id: 'mailScraper',
     label: 'Biovicta mail scraper',
     tier: 'free',
+    needsInput: true,
+    hidden: true, // Kept loaded for the agent-driven Biovicta product scrape; not a user-facing switch.
     description: 'Builds a product line from Biovicta product-ad emails and saves verbatim HTML templates.',
     hooks: {
       mailInit(ctx) {

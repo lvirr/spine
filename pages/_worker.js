@@ -285,7 +285,7 @@ async function handleApi(request, env, state, url, body) {
     const ws = state.workspaces.find(w => w.slug === body.slug);
     if (!ws) return json({ ok: false, error: 'unknown_workspace' }, 400);
     state.active = ws.slug;
-    addEvent(state, ws.slug, 'brainy', `Workspace switched · ${ws.name}`);
+    addEvent(state, ws.slug, 'spine', `Workspace switched · ${ws.name}`);
     await saveState(env, state);
     return json({ ok: true, active: ws });
   }

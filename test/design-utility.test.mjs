@@ -403,6 +403,43 @@ test('Escape closes only the active modal; modalA11y=0 keeps legacy behavior', (
   assert.equal(legacy.doc.activeElement, qcPanel, 'no Tab trap when flag is off');
 });
 
+test('account plugin panel only switches user-input plugins and grays out always-on ones', () => {
+  const doc = { createElement: tag => element(tag) };
+  const registry = loadPlugins({
+    sliderA11y: true, modalA11y: true, filesModal: true, proTier: true, mailScraper: true
+  }, doc);
+
+  const items = registry.list();
+  assert.equal(items.find(item => item.id === 'mailScraper').hidden, true, 'mail scraper must load but stay out of the panel');
+  assert.equal(items.find(item => item.id === 'filesModal').needsInput, true);
+  assert.equal(items.find(item => item.id === 'proTier').needsInput, true);
+  assert.equal(items.find(item => item.id === 'sliderA11y').needsInput, false);
+  assert.equal(items.find(item => item.id === 'modalA11y').needsInput, false);
+
+  const container = element();
+  const count = registry.renderPanel(container, () => {});
+  assert.equal(count, 4, 'only visible plugins are counted');
+
+  const headings = container.children.filter(child => child.className === 'plugin-group-label').map(child => child.textContent);
+  assert.deepEqual(headings, ['On/off', 'Always on']);
+
+  const rows = container.children.filter(child => child.tagName === 'label');
+  const byPlugin = Object.fromEntries(rows.map(row => [row.children[0].dataset.plugin, row]));
+  assert.equal(rows.length, 4);
+  assert.equal(byPlugin.mailScraper, undefined, 'mail scraper must not be listed');
+
+  for (const id of ['filesModal', 'proTier']) {
+    assert.equal(byPlugin[id].children[0].disabled, false, `${id} must stay switchable`);
+    assert.equal(byPlugin[id].style.opacity, undefined);
+  }
+  for (const id of ['sliderA11y', 'modalA11y']) {
+    assert.equal(byPlugin[id].children[0].disabled, true, `${id} must be read-only`);
+    assert.equal(byPlugin[id].children[0].checked, true);
+    assert.equal(byPlugin[id].style.opacity, '0.5');
+    assert.ok(byPlugin[id].children[1].textContent.includes('always on'));
+  }
+});
+
 test('files modal shows workspace-aware app files instead of hardcoded demos', async () => {
   const modalBlock = html.slice(html.indexOf('<div class="modal" id="filesModal"'), html.indexOf('<!-- Brandi unified popup'));
   for (const stale of ['logo-neon.svg', 'palette.png', 'brand-brief.pdf', 'landing-v2.html']) {

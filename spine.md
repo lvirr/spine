@@ -12,13 +12,13 @@ A single-page operator console (`index.html`, inline CSS/JS) with five agents an
 
 | Agent | Current behaviour |
 | --- | --- |
-| Brainy | Activity feed from `/api/activity` (shared ledger) |
-| Booki | Booking slots from `/api/bookings`; QC review of a real pending booking |
-| Brandi | QUIZ / APP / CREATOR tabs, app preview, landing builder, publish to `/api/apps`, workspace-aware Files & Themes modal |
-| Marki | Campaign generator → `/api/campaigns/drafts`; Instagram/Meta posting is operator-token gated; free Biovicta mail import panel |
-| Shopi | Invoice chart/list from `/api/invoices`, MARK PAID action, Meta campaign setup token stays session-only |
+| Spine | Activity feed from `/api/activity` (shared ledger) |
+| Booking | Booking slots from `/api/bookings`; QC review of a real pending booking |
+| My Brand | QUIZ / APP / CREATOR tabs, app preview, landing builder, publish to `/api/apps`, workspace-aware Files & Themes modal |
+| Market | Campaign generator → `/api/campaigns/drafts`; Instagram/Meta posting is operator-token gated; free Biovicta mail import panel |
+| Payments | Invoice chart/list from `/api/invoices`, MARK PAID action, Meta campaign setup token stays session-only |
 
-Cross-agent handoff: Booki booking → QC approval → idempotent invoice → Shopi refresh → Marki draft linked to the published app → Brainy event.
+Cross-agent handoff: Booking created → QC approval → idempotent invoice → Payments refresh → Market draft linked to the published app → Spine event.
 
 The header workspace picker sets one active client for all agents; it persists in `data.json` and `localStorage`.
 
@@ -56,7 +56,7 @@ Precedence (highest first):
 
 Ways to flip a switch:
 
-- UI: account panel → Plugins checkboxes
+- UI: account panel → On/off checkboxes for user-input plugins. Always-on plugins are listed grayed out and still load; `mailScraper` loads hidden and is not a user switch.
 - `PUT /api/features/<id>` with `{"enabled":true|false}`
 - `POST /api/feature` alias: `{"id":"mailScraper","enabled":false}` (also accepts `{"feature":...}`, path id, or query params)
 - `SPINE_FEATURE_<ID>=0` for a staged server-side disable
@@ -79,7 +79,7 @@ Local routes implemented in `server.mjs`:
 | GET | `/api/mail/templates/:id/html` | Serve raw template HTML |
 | GET/POST | `/api/bookings`, `/api/bookings/:id/approve` | Bookings + QC approval |
 | GET/POST | `/api/invoices`, `/api/invoices/:id/pay` | Invoices + mark paid |
-| GET/POST | `/api/campaigns/drafts` | Marki drafts |
+| GET/POST | `/api/campaigns/drafts` | Market drafts |
 | GET | `/api/activity` | Shared event ledger |
 
 Live/upstream APIs used by the UI: `/api/apps`, `/api/templates`, `/api/members`, `/api/instagram`. Local workspace switching is not bound to real member auth.
@@ -117,7 +117,7 @@ GitHub is the **source of truth**; Vercel is only a deploy target. Do not use Ve
 
 ## 6. Feature quick reference: Biovicta mail scraper (`mailScraper`)
 
-- UI: Marki card → **FREE · BIOVICTA PRODUCT LINE** → **Scan inbox** → **SAVE TEMPLATE** → **OPEN HTML**.
+- UI: Market card → **FREE · BIOVICTA PRODUCT LINE** → **Scan inbox** → **SAVE TEMPLATE** → **OPEN HTML**.
 - Filters: mailbox `Lucian.virtic@gmail.com` (override with `SPINE_MAILBOX`), sender ends `@biovicta.ro`, subject matches the ad regex, body contains `<!doctype html` or `<html`.
 - Result: product line in `data.mailProductLine`; saved HTML in `data.mailTemplates.rawHtml` **verbatim** (`savedAsIs: true`, `free: true`).
 - Seeded demo yields `Collagen Glow Serum` and `Matcha Ritual Kit`; other messages are skipped with reasons `sender_domain`, `subject`, `no_html_template`, `duplicate`.

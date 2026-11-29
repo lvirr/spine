@@ -3,6 +3,7 @@
     id: 'sliderA11y',
     label: 'Accessible agent slider',
     tier: 'free',
+    needsInput: false,
     description: 'Focus-stable pagination dots with aria-current and a polite live announcement.',
     hooks: {
       sliderMeta(ctx) {

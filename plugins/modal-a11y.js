@@ -6,6 +6,7 @@
     id: 'modalA11y',
     label: 'Modal focus management',
     tier: 'free',
+    needsInput: false,
     description: 'Moves focus into dialogs, traps Tab and returns focus to the trigger on close.',
     hooks: {
       modalOpen(payload) {

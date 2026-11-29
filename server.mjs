@@ -299,7 +299,7 @@ async function handleApi(req, res, url, body, rawBody = null) {
     const ws = data.workspaces.find(w => w.slug === body.slug);
     if (!ws) return sendJson(res, 400, { ok: false, error: 'unknown_workspace' });
     data.active = ws.slug;
-    addEvent(ws.slug, 'brainy', `Workspace switched · ${ws.name}`);
+    addEvent(ws.slug, 'spine', `Workspace switched · ${ws.name}`);
     save();
     return sendJson(res, 200, { ok: true, active: ws });
   }

@@ -3,6 +3,7 @@
     id: 'proTier',
     label: 'Pro tier preview',
     tier: 'pro',
+    needsInput: true,
     description: 'Local-only Pro limits and upgrade demo; no billing or live account changes.',
     hooks: {
       authModal(ctx) {

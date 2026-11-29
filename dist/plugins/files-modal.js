@@ -3,7 +3,8 @@
     id: 'filesModal',
     label: 'Workspace files modal',
     tier: 'free',
-    description: 'Lists published app files for the active workspace inside Brandi.',
+    needsInput: true,
+    description: 'Lists published app files for the active workspace inside My Brand.',
     hooks: {
       async openFilesModal(ctx) {
         const list = ctx.list;
