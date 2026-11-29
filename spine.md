@@ -89,14 +89,17 @@ Live/upstream APIs used by the UI: `/api/apps`, `/api/templates`, `/api/members`
 GitHub is the **source of truth**; Vercel is only a deploy target. Do not use Vercel as the “repo” — it publishes static output but does not keep a pullable working tree.
 
 - Remote: `origin` → `https://github.com/lvirr/spine.git` (private)
+- Authenticate GitHub once on the new device (`gh auth login`), or use a PAT/credential helper. Because the repo is private, plain anonymous `git clone` will fail.
 - Start on a new device:
 
   ```bash
-  git clone https://github.com/lvirr/spine.git
+  gh repo clone lvirr/spine
   cd spine
   npm install   # no runtime deps today, but safe
   npm test
   ```
+
+  Or, after GitHub credentials are configured: `git clone https://github.com/lvirr/spine.git`.
 
 - Normal update on any device:
 
