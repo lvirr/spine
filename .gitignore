@@ -1,0 +1,10 @@
+# Local secrets — never commit
+local.txt
+inbox/
+
+# Node / editor noise
+node_modules/
+*.log
+.DS_Store
+.vercel
+.env*

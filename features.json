@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "features": {
+    "sliderA11y": {
+      "enabled": true,
+      "tier": "free",
+      "label": "Accessible agent slider",
+      "description": "Focus-stable pagination dots with aria-current and a polite live announcement."
+    },
+    "proTier": {
+      "enabled": true,
+      "tier": "pro",
+      "label": "Pro tier preview",
+      "description": "Local-only Pro limits and upgrade demo; no billing or live account changes."
+    },
+    "modalA11y": {
+      "enabled": true,
+      "tier": "free",
+      "label": "Modal focus management",
+      "description": "Moves focus into dialogs, traps Tab and restores focus on close."
+    },
+    "filesModal": {
+      "enabled": true,
+      "tier": "free",
+      "label": "Workspace files modal",
+      "description": "Lists published app files for the active workspace inside Brandi."
+    },
+    "mailScraper": {
+      "enabled": true,
+      "tier": "free",
+      "label": "Biovicta mail scraper",
+      "description": "Builds a product line from Biovicta product-ad emails and saves verbatim HTML templates."
+    }
+  },
+  "updatedAt": null,
+  "updatedBy": "local-file"
+}

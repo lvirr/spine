@@ -1,0 +1,9 @@
+name = "spine-backend"
+main = "index.mjs"
+compatibility_date = "2026-11-29"
+account_id = "d288df2a9e94c9999cf7c5faae0b218a"
+workers_dev = true
+
+[[r2_buckets]]
+binding = "SPINE"
+bucket_name = "spine"

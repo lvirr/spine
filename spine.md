@@ -1,0 +1,154 @@
+# spine.md — New-session handoff + quick-feature playbook
+
+This is the fast-start guide for anyone (human or agent) picking up the Spine.moda prototype. Read this before making changes, then use `README.md` for the dated operator log and `SPINE_REPORT.md` for per-unit merge details.
+
+- Working directory: `/root/workspace/spine`
+- Live site: `https://spine.moda` — **never modified by this local prototype**
+- Local app: `npm start` → `http://localhost:8787` (or `SPINE_PORT=... node server.mjs`)
+
+## 1. What the app is
+
+A single-page operator console (`index.html`, inline CSS/JS) with five agents and a shared client-workspace switcher:
+
+| Agent | Current behaviour |
+| --- | --- |
+| Brainy | Activity feed from `/api/activity` (shared ledger) |
+| Booki | Booking slots from `/api/bookings`; QC review of a real pending booking |
+| Brandi | QUIZ / APP / CREATOR tabs, app preview, landing builder, publish to `/api/apps`, workspace-aware Files & Themes modal |
+| Marki | Campaign generator → `/api/campaigns/drafts`; Instagram/Meta posting is operator-token gated; free Biovicta mail import panel |
+| Shopi | Invoice chart/list from `/api/invoices`, MARK PAID action, Meta campaign setup token stays session-only |
+
+Cross-agent handoff: Booki booking → QC approval → idempotent invoice → Shopi refresh → Marki draft linked to the published app → Brainy event.
+
+The header workspace picker sets one active client for all agents; it persists in `data.json` and `localStorage`.
+
+## 2. File map
+
+| Path | Role |
+| --- | --- |
+| `index.html` | The whole UI; thin plugin hook calls plus legacy fallback branches. Plugin scripts use a `?v=` cache-buster — bump it when plugin assets change so devices don’t keep a cached 404 for `config.js`. |
+| `server.mjs` | Local dev server, state in `data.json`, proxy for upstream APIs, mail routes, feature API |
+| `data.json` | Local mutable state (workspaces, bookings, invoices, drafts, activity, `mailInbox`, `mailProductLine`, `mailTemplates`) |
+| `features.json` | Fallback plugin config (source of truth is R2 `spine/features/config.json` when configured) |
+| `local.txt` | Local env values/secrets used by `plugins/feature-config.mjs` — **do not paste into docs or chat** |
+| `plugins/registry.js` | Registers plugin definitions and exposes `hook`, `call`, `flags`, `renderPanel` |
+| `plugins/config.js` | Static browser config for Vercel/deployments; the local server generates this dynamically from R2/`features.json` |
+| `plugins/slider-a11y.js`, `modal-a11y.js`, `files-modal.js`, `pro-tier.js`, `mail-scraper.js` | Switchable feature units |
+| `plugins/feature-config.mjs` | Server-side config read/write (R2 with 30s cache, local fallback, env overrides) |
+| `worker/index.mjs` | Cloudflare Worker source for the production APIs |
+| `pages/_worker.js` | Generated deploy copy used by Pages advanced mode |
+| `vercel.json` | Rewrites `/api/:path*` and `/customers/:path*` on `spine.moda` to the Pages backend |
+| `dist/` | Static deploy copy of the UI + plugin scripts/config |
+| `test/*.test.mjs` | Node test suite; uses isolated temp servers so `data.json` is not mutated |
+| `README.md` | Operator README + dated Security / Design logs |
+| `SPINE_REPORT.md` | Merge-unit report (`SEC-001`, `DES-001`, `MAIL-001`, `PLG-001`, etc.) |
+
+## 3. Feature flags (plug-and-play contract)
+
+Five switchable units: `sliderA11y`, `modalA11y`, `filesModal`, `proTier`, `mailScraper`.
+
+Precedence (highest first):
+
+1. Browser URL override: `?features=mailScraper=0` (also `sliderA11y=0`, etc.)
+2. Env override: `SPINE_FEATURE_MAIL_SCRAPER=0` (mapping in `plugins/feature-config.mjs`)
+3. Stored config: R2 `spine/features/config.json` → local `features.json`
+4. Legacy inline defaults only when the plugin registry is absent
+
+Ways to flip a switch:
+
+- UI: account panel → Plugins checkboxes
+- `PUT /api/features/<id>` with `{"enabled":true|false}`
+- `POST /api/feature` alias: `{"id":"mailScraper","enabled":false}` (also accepts `{"feature":...}`, path id, or query params)
+- `SPINE_FEATURE_<ID>=0` for a staged server-side disable
+
+`GET /api/features` reports the effective config plus `source: r2 | local`; `/plugins/config.js` injects the same config into the browser. On static deploys (Vercel) there is no server to generate that file, so `plugins/config.js` must be present in the repo — without it the registry sees no enabled features and every plugin, including `mailScraper`, appears missing. With a switch off, `index.html` falls back to its legacy branch. Security hardening (`SEC-001`) is always on and has no flag.
+
+## 4. API quick reference
+
+Local routes implemented in `server.mjs`:
+
+| Method | Route | Purpose |
+| --- | --- | --- |
+| GET/PUT | `/api/features`, `/api/features/<id>` | List/toggle plugins |
+| POST | `/api/feature` | Toggle alias (body/path/query id) |
+| GET/POST | `/api/workspaces`, `/api/workspaces/active` | Active client workspace |
+| GET/POST | `/api/members?action=me\|upgrade\|login\|...` | Demo member + Free/Pro preview |
+| POST | `/api/mail/scrape` | Scan inbox → product line |
+| GET | `/api/mail/products` | Read product line |
+| GET/POST | `/api/mail/templates` | List/save verbatim HTML templates |
+| GET | `/api/mail/templates/:id/html` | Serve raw template HTML |
+| GET/POST | `/api/bookings`, `/api/bookings/:id/approve` | Bookings + QC approval |
+| GET/POST | `/api/invoices`, `/api/invoices/:id/pay` | Invoices + mark paid |
+| GET/POST | `/api/campaigns/drafts` | Marki drafts |
+| GET | `/api/activity` | Shared event ledger |
+
+Live/upstream APIs used by the UI: `/api/apps`, `/api/templates`, `/api/members`, `/api/instagram`. Local workspace switching is not bound to real member auth.
+
+## 5. Syncing this repo between devices / sessions
+
+GitHub is the **source of truth**; Vercel is only a deploy target. Do not use Vercel as the “repo” — it publishes static output but does not keep a pullable working tree.
+
+- Remote: `origin` → `https://github.com/lvirr/spine.git` (private)
+- Start on a new device:
+
+  ```bash
+  git clone https://github.com/lvirr/spine.git
+  cd spine
+  npm install   # no runtime deps today, but safe
+  npm test
+  ```
+
+- Normal update on any device:
+
+  ```bash
+  git pull --rebase
+  # make changes
+  git add -A
+  git commit -m "short description"
+  git push
+  ```
+
+- Secrets are intentionally **not** synced: `local.txt`, `.env*`, `.vercel/`, and `inbox/` are gitignored. Each device needs its own `local.txt` for deploy/cloud operations. Never commit tokens or the `inbox/opencode-export.tar` bundle.
+- After pulling, verify a switchable feature with `npm test` and by checking `plugins/config.js` contains the expected flag. A stale device that previously cached the old missing config will get the fix once it pulls the committed `plugins/config.js` and versioned script URLs.
+- Deploying remains a separate step: `vercel deploy --prod` from whichever device has a valid `VERCEL_API_TOKEN`. Vercel auto-deploys can be connected to the GitHub repo later, but that still does not replace `git pull` for local code.
+
+## 6. Feature quick reference: Biovicta mail scraper (`mailScraper`)
+
+- UI: Marki card → **FREE · BIOVICTA PRODUCT LINE** → **Scan inbox** → **SAVE TEMPLATE** → **OPEN HTML**.
+- Filters: mailbox `Lucian.virtic@gmail.com` (override with `SPINE_MAILBOX`), sender ends `@biovicta.ro`, subject matches the ad regex, body contains `<!doctype html` or `<html`.
+- Result: product line in `data.mailProductLine`; saved HTML in `data.mailTemplates.rawHtml` **verbatim** (`savedAsIs: true`, `free: true`).
+- Seeded demo yields `Collagen Glow Serum` and `Matcha Ritual Kit`; other messages are skipped with reasons `sender_domain`, `subject`, `no_html_template`, `duplicate`.
+- Real mailbox: export mbox and start with `SPINE_MAIL_MBOX_PATH=/path/to/file.mbox npm start`. No credentials are stored; Gmail is never contacted.
+- Templates are workspace-scoped (`workspace` or `*`). Raw HTML is unsanitised — review before publishing publicly.
+- Disable: `SPINE_FEATURE_MAIL_SCRAPER=0` → `404 feature_disabled` for all `/api/mail/*` routes.
+
+## 7. How to implement a next quick feature (checklist)
+
+1. **Name the unit** (e.g. `MAIL-002`) and decide if it needs a flag. Pure hardening/accessibility fixes can be always-on; staged or optional behaviour should be a plugin.
+2. **Server side**
+   - Add the route in `server.mjs`.
+   - If the route must exist in production, mirror it in `worker/index.mjs` **and** refresh `pages/_worker.js`; note which APIs are local-prototype-only.
+   - Keep state additive in `data.json` so old state files still load; migration belongs near the existing mail-state migration at the top of `server.mjs`.
+   - Gate switchable routes with `await isEnabled('<id>')`, returning `404 feature_disabled` when off.
+3. **Browser side**
+   - UI-only change: edit `index.html` directly, keeping the escaped helpers (`escCard`/`escapeHtml`) for any API-supplied value placed in an attribute.
+   - Switchable change: create `plugins/<unit>.js`, register a `SPINE_PLUGINS.register({...hooks})` definition, add its `<script src="/plugins/...">` tag in `index.html`, add an entry to `features.json`, and add the id → env key in `plugins/feature-config.mjs`.
+   - Keep a legacy branch in `index.html` for flag-off so rollback needs no source edit.
+4. **Tests**
+   - Add `test/<unit>.test.mjs` following `test/mail-scraper.test.mjs`: copy source files into a temp dir, start an isolated server on a free port, and clean up in `t.after`.
+   - Cover the happy path, validation/filtering, flag-off behaviour, and any verbatim/round-trip guarantee.
+   - Run `npm test` and `node --check server.mjs`; for inline JS, extract it and run `node --check` too.
+5. **Docs**
+   - Add a bullet to `README.md` → Current features and a dated entry in the relevant log.
+   - Add a merge unit to `SPINE_REPORT.md` with ID, files, enable, verify, rollback, conflicts.
+   - Update this `spine.md` table/sections when user-facing behaviour, APIs, flags, or file responsibilities change.
+6. **Rollback first**: flip the flag off. Full removal = delete the plugin file/hook + legacy branch, remove the route, and drop the additive data keys. No live-site deploy is part of this workflow.
+
+## 8. Known constraints / do not break
+
+- `data.json` is one mutable object with read-modify-write; fine for a prototype, not high concurrency.
+- Local CSRF guard rejects cross-origin mutations that send an `Origin`; Origin-less curl/health checks still work. Keep `nosniff`, `no-referrer`, `SAMEORIGIN` headers.
+- `/api/apps` filename/path validation and rate limiting live upstream on `spine.moda`.
+- Plugin toggle writes are **not** bound to real member/admin authorization; upstream must gate them. The Cloudflare token in `local.txt` is broad — rotate it and use a scoped token in production.
+- Raw saved email HTML is stored and served unsanitised by design; treat it as untrusted if it is published to a public page.
+- Existing themes (`waves`, `spine`), agent panels, and API response shapes should stay additive unless a change is explicitly breaking.

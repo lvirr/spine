@@ -1,0 +1,205 @@
+{
+  "active": "neon_wellness",
+  "workspaces": [
+    {
+      "slug": "neon_wellness",
+      "name": "Neon Wellness"
+    },
+    {
+      "slug": "atlas_coffee",
+      "name": "Atlas Coffee"
+    }
+  ],
+  "counters": {
+    "booking": 1002,
+    "invoice": 1045,
+    "draft": 1
+  },
+  "bookings": [
+    {
+      "id": "bk_1001",
+      "workspace": "neon_wellness",
+      "hour": 10,
+      "status": "pending",
+      "amount": 120,
+      "customerName": "Neon Wellness",
+      "createdAt": "2026-11-25T12:42:59.633Z",
+      "invoiceId": null
+    },
+    {
+      "id": "bk_1002",
+      "workspace": "neon_wellness",
+      "hour": 13,
+      "status": "approved",
+      "amount": 120,
+      "customerName": "Neon Wellness",
+      "createdAt": "2026-11-24T11:42:59.633Z",
+      "invoiceId": "inv_1042"
+    },
+    {
+      "id": "bk_2001",
+      "workspace": "atlas_coffee",
+      "hour": 11,
+      "status": "pending",
+      "amount": 90,
+      "customerName": "Atlas Coffee",
+      "createdAt": "2026-11-25T11:42:59.633Z",
+      "invoiceId": null
+    }
+  ],
+  "invoices": [
+    {
+      "id": "inv_1042",
+      "workspace": "neon_wellness",
+      "number": "#1042",
+      "amount": 120,
+      "currency": "RON",
+      "status": "paid",
+      "customerName": "Neon Wellness",
+      "createdAt": "2026-11-24T11:42:59.633Z",
+      "bookingId": "bk_1002"
+    },
+    {
+      "id": "inv_1043",
+      "workspace": "neon_wellness",
+      "number": "#1043",
+      "amount": 85,
+      "currency": "RON",
+      "status": "unpaid",
+      "customerName": "Neon Wellness",
+      "createdAt": "2026-11-23T11:42:59.633Z",
+      "bookingId": null
+    },
+    {
+      "id": "inv_1044",
+      "workspace": "neon_wellness",
+      "number": "#1044",
+      "amount": 230,
+      "currency": "RON",
+      "status": "paid",
+      "customerName": "Neon Wellness",
+      "createdAt": "2026-11-22T11:42:59.633Z",
+      "bookingId": null
+    },
+    {
+      "id": "inv_1045",
+      "workspace": "neon_wellness",
+      "number": "#1045",
+      "amount": 60,
+      "currency": "RON",
+      "status": "unpaid",
+      "customerName": "Neon Wellness",
+      "createdAt": "2026-11-21T11:42:59.633Z",
+      "bookingId": null
+    },
+    {
+      "id": "inv_2041",
+      "workspace": "atlas_coffee",
+      "number": "#2041",
+      "amount": 90,
+      "currency": "RON",
+      "status": "paid",
+      "customerName": "Atlas Coffee",
+      "createdAt": "2026-11-24T07:42:59.633Z",
+      "bookingId": null
+    }
+  ],
+  "drafts": [
+    {
+      "id": "cmp_1",
+      "workspace": "neon_wellness",
+      "template": "Neon Promo",
+      "budget": 50,
+      "currency": "RON",
+      "days": "Mon,Wed,Fri",
+      "platforms": {
+        "instagram": true,
+        "meta": true
+      },
+      "appUrl": "",
+      "status": "draft",
+      "createdAt": "2026-11-25T08:42:59.633Z"
+    }
+  ],
+  "activity": [
+    {
+      "id": "ev_1",
+      "workspace": "neon_wellness",
+      "agent": "booki",
+      "text": "Booking created · 10:00 · pending QC",
+      "createdAt": "2026-11-25T12:42:59.633Z"
+    },
+    {
+      "id": "ev_4",
+      "workspace": "neon_wellness",
+      "agent": "marki",
+      "text": "Campaign draft saved · Neon Promo",
+      "createdAt": "2026-11-25T08:42:59.633Z"
+    },
+    {
+      "id": "ev_2",
+      "workspace": "neon_wellness",
+      "agent": "shopi",
+      "text": "Invoice #1042 paid · 120 RON",
+      "createdAt": "2026-11-24T11:42:59.633Z"
+    },
+    {
+      "id": "ev_3",
+      "workspace": "neon_wellness",
+      "agent": "brandi",
+      "text": "App published · Neon Wellness",
+      "createdAt": "2026-11-24T07:42:59.633Z"
+    },
+    {
+      "id": "ev_5",
+      "workspace": "atlas_coffee",
+      "agent": "booki",
+      "text": "Booking created · 11:00 · pending QC",
+      "createdAt": "2026-11-25T11:42:59.633Z"
+    }
+  ],
+  "mailInbox": [
+    {
+      "id": "msg_bv_001",
+      "from": "Biovicta Products <ads@biovicta.ro>",
+      "to": "Lucian.virtic@gmail.com",
+      "subject": "Biovicta product ads — Collagen Glow Serum",
+      "date": "2026-11-24T09:12:00.000Z",
+      "bodyHtml": "<!doctype html>\n<html lang=\"en\">\n<head><meta charset=\"utf-8\"><title>Biovicta — Collagen Glow Serum</title></head>\n<body style=\"margin:0;background:#f7f3ee;font-family:Arial,sans-serif;color:#26302b;\">\n  <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 12px;\">\n    <table role=\"presentation\" width=\"600\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width:600px;background:#fff;border-radius:14px;overflow:hidden;\">\n      <tr><td style=\"background:#0d5c46;color:#fff;padding:26px;text-align:center;\"><h1 style=\"margin:0;font-size:30px;\">Collagen Glow Serum</h1><p style=\"margin:8px 0 0;\">Biovicta product ads · new arrival</p></td></tr>\n      <tr><td style=\"padding:26px;\"><p style=\"font-size:16px;line-height:1.5;\">A lightweight daily serum with marine collagen and vitamin C. Made for firm, luminous skin.</p><p style=\"font-size:22px;color:#0d5c46;font-weight:bold;\">129 RON</p><a href=\"https://biovicta.ro/product/collagen-glow\" style=\"display:inline-block;background:#0d5c46;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;\">Shop now</a></td></tr>\n    </table>\n  </td></tr></table>\n</body>\n</html>"
+    },
+    {
+      "id": "msg_bv_002",
+      "from": "Biovicta Offers <promo@biovicta.ro>",
+      "to": "Lucian.virtic@gmail.com",
+      "subject": "Biovicta product ads — Matcha Ritual Kit",
+      "date": "2026-11-23T14:05:00.000Z",
+      "bodyHtml": "<!doctype html>\n<html lang=\"ro\">\n<head><meta charset=\"utf-8\"><title>Biovicta — Matcha Ritual Kit</title></head>\n<body style=\"margin:0;background:#eef5e9;font-family:Arial,sans-serif;color:#1f3324;\">\n  <div style=\"max-width:600px;margin:32px auto;background:#fff;border-radius:16px;padding:28px;\">\n    <h1 style=\"color:#2f7d42;\">Matcha Ritual Kit</h1>\n    <p>Biovicta product ads — ceremonial matcha, bamboo whisk and a ceramic bowl in one box.</p>\n    <p style=\"font-size:24px;color:#2f7d42;font-weight:bold;\">189 RON</p>\n    <a href=\"https://biovicta.ro/product/matcha-ritual\" style=\"background:#2f7d42;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;\">Comanda acum</a>\n  </div>\n</body>\n</html>"
+    },
+    {
+      "id": "msg_bv_003",
+      "from": "Biovicta News <news@biovicta.ro>",
+      "to": "Lucian.virtic@gmail.com",
+      "subject": "Biovicta product ads — Weekly digest",
+      "date": "2026-11-22T10:00:00.000Z",
+      "bodyHtml": "<p>No product template this week.</p>"
+    },
+    {
+      "id": "msg_other_001",
+      "from": "Partner <hello@other-domain.com>",
+      "to": "Lucian.virtic@gmail.com",
+      "subject": "Biovicta product ads — not from Biovicta",
+      "date": "2026-11-21T08:00:00.000Z",
+      "bodyHtml": "<!doctype html>\n<html lang=\"en\">\n<head><meta charset=\"utf-8\"><title>Biovicta — Collagen Glow Serum</title></head>\n<body style=\"margin:0;background:#f7f3ee;font-family:Arial,sans-serif;color:#26302b;\">\n  <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 12px;\">\n    <table role=\"presentation\" width=\"600\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width:600px;background:#fff;border-radius:14px;overflow:hidden;\">\n      <tr><td style=\"background:#0d5c46;color:#fff;padding:26px;text-align:center;\"><h1 style=\"margin:0;font-size:30px;\">Collagen Glow Serum</h1><p style=\"margin:8px 0 0;\">Biovicta product ads · new arrival</p></td></tr>\n      <tr><td style=\"padding:26px;\"><p style=\"font-size:16px;line-height:1.5;\">A lightweight daily serum with marine collagen and vitamin C. Made for firm, luminous skin.</p><p style=\"font-size:22px;color:#0d5c46;font-weight:bold;\">129 RON</p><a href=\"https://biovicta.ro/product/collagen-glow\" style=\"display:inline-block;background:#0d5c46;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;\">Shop now</a></td></tr>\n    </table>\n  </td></tr></table>\n</body>\n</html>"
+    },
+    {
+      "id": "msg_bv_004",
+      "from": "Biovicta News <news@biovicta.ro>",
+      "to": "Lucian.virtic@gmail.com",
+      "subject": "Weekly newsletter",
+      "date": "2026-11-20T10:00:00.000Z",
+      "bodyHtml": "<!doctype html><html><body><h1>Biovicta weekly newsletter</h1></body></html>"
+    }
+  ],
+  "mailTemplates": [],
+  "mailProductLine": []
+}

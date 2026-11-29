@@ -1,0 +1,11 @@
+{
+  "name": "spine-moda-local",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Local dev server for the spine.moda workspace + cross-agent handoff prototype",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/*.test.mjs"
+  }
+}
