@@ -29,10 +29,10 @@
     font-family: 'Roboto', -apple-system, "Segoe UI", Arial, sans-serif;
     font-weight: 300;
     color: var(--text);
-    /* dragon background visibility reduced 3x (base colour blended more heavily over it) */
+    /* home page background opacity doubled (overlay reduced 3x -> 2x; base colour blended more heavily over it) */
     background-color: #05010d;
     background-image:
-      linear-gradient(rgba(5, 1, 13, .77), rgba(5, 1, 13, .77)),
+      linear-gradient(rgba(5, 1, 13, .154), rgba(5, 1, 13, .154)),
       url('templates/glow-hex-dragon.jpeg');
     background-position: center center;
     background-repeat: no-repeat, no-repeat;
@@ -1164,24 +1164,9 @@ const SPINE_GROUPS = [
   { name: 'PAYMENTS', key: 'shopi', hue: 140, from: 24, to: 25, desc: ['Orders & invoices.', 'Paid vs unpaid checkouts.'] }
 ];
 
-// ---------- Theme: spine (brand spine image) ----------
-let spineImg, spineImgLoaded = false;
+// ---------- Theme: spine (no spine image; vertebrae + annotations only) ----------
 function drawSpine() {
-  const cx = width/2, cy = height/2;
-  const R = min(width, height) * 0.34;
-  const topY = cy - R * 1.25;
-  const botY = cy + R * 1.25;
-
-  if (!spineImg && !spineImgLoaded) {
-    spineImgLoaded = true;
-    loadImage('templates/spine-theme.png', im => { spineImg = im; });
-  }
-  if (!spineImg) return;
-
-  const h = botY - topY;
-  const w = spineImg.width * (h / spineImg.height);
-  image(spineImg, cx - w / 2, topY, w, h);
-
+  // spine image removed from "spine" theme; drawSpineAnnotations() still renders leader lines + vertebrae
   drawingContext.shadowBlur = 0;
   colorMode(RGB, 255);
 }
