@@ -4644,7 +4644,7 @@ function openAuthModal(mode = 'login') {
           if (!res.ok || !data.ok) throw new Error(data.error || 'toggle_failed');
           const pluginMsg = document.getElementById('pluginsMsg');
           if (pluginMsg) pluginMsg.textContent = `${id} ${enabled ? 'on' : 'off'} · saved to ${data.source}`;
-        });
+        }, { mentioned: ['proTier'] });
         pluginsPanel.style.display = visible ? '' : 'none';
       }
     }
