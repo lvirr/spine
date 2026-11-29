@@ -69,7 +69,8 @@
     },
     renderPanel(container, onChange, opts = {}) {
       if (!container) return 0;
-      // Do not display plugins. Only render plugins the caller explicitly mentions.
+      // Do not display plugins as a checkbox list. Render only plugins the caller
+      // explicitly mentions, as thumbnail cards the user can enable/disable.
       const mentioned = Array.isArray(opts.mentioned) ? opts.mentioned : [];
       const visible = mentioned.length
         ? api.list().filter(item => !item.hidden && mentioned.includes(item.id))
@@ -77,60 +78,66 @@
       container.innerHTML = '';
       if (!visible.length) return 0;
 
-      const groups = [
-        { label: 'On/off', items: visible.filter(item => item.needsInput) },
-        { label: 'Always on', items: visible.filter(item => !item.needsInput) }
-      ];
+      for (const item of visible) {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'plugin-thumb' + (item.enabled ? ' is-on' : '');
+        card.dataset.plugin = item.id;
+        card.setAttribute('aria-pressed', String(!!item.enabled));
+        card.title = item.description || item.label || item.id;
+        card.disabled = !item.needsInput;
 
-      for (const group of groups) {
-        if (!group.items.length) continue;
-        const heading = document.createElement('div');
-        heading.className = 'plugin-group-label';
-        heading.textContent = group.label;
-        heading.style.cssText = 'margin:10px 0 2px;font-size:.66rem;letter-spacing:.9px;text-transform:uppercase;color:var(--muted);';
-        container.appendChild(heading);
+        const thumb = document.createElement('img');
+        thumb.className = 'plugin-thumb__img';
+        thumb.alt = '';
+        thumb.setAttribute('aria-hidden', 'true');
+        thumb.src = item.thumb || pluginThumb(item);
+        card.appendChild(thumb);
 
-        for (const item of group.items) {
-          const row = document.createElement('label');
-          row.style.cssText = 'display:flex;gap:8px;align-items:flex-start;margin:8px 0;';
-          row.style.cursor = item.needsInput ? 'pointer' : 'default';
-          if (!item.needsInput) row.style.opacity = '0.5';
+        const title = document.createElement('span');
+        title.className = 'plugin-thumb__title';
+        title.textContent = item.label || item.id;
+        card.appendChild(title);
 
-          const box = document.createElement('input');
-          box.type = 'checkbox';
-          box.checked = item.enabled;
-          box.dataset.plugin = item.id;
-          box.disabled = !item.needsInput;
+        const desc = document.createElement('span');
+        desc.className = 'plugin-thumb__desc';
+        desc.textContent = item.description || '';
+        card.appendChild(desc);
 
-          const text = document.createElement('span');
-          text.textContent = item.needsInput
-            ? `${item.label} · ${item.tier}`
-            : `${item.label} · ${item.enabled ? 'always on' : 'off by config'}`;
-          text.title = item.description;
-
-          row.appendChild(box);
-          row.appendChild(text);
-          container.appendChild(row);
-
-          if (item.needsInput) {
-            box.addEventListener('change', async () => {
-              const wanted = box.checked;
-              box.disabled = true;
-              try {
-                await onChange(item.id, wanted);
-              } catch (err) {
-                box.checked = !wanted;
-                container.setAttribute('data-error', err.message || 'toggle_failed');
-              } finally {
-                box.disabled = false;
-              }
-            });
-          }
+        if (item.needsInput) {
+          card.addEventListener('click', async () => {
+            const wanted = !item.enabled;
+            item.enabled = wanted;
+            card.classList.toggle('is-on', wanted);
+            card.setAttribute('aria-pressed', String(wanted));
+            card.disabled = true;
+            try {
+              await onChange(item.id, wanted);
+            } catch (err) {
+              item.enabled = !wanted;
+              card.classList.toggle('is-on', !wanted);
+              card.setAttribute('aria-pressed', String(!wanted));
+              container.setAttribute('data-error', err.message || 'toggle_failed');
+            } finally {
+              card.disabled = false;
+            }
+          });
         }
+
+        container.appendChild(card);
       }
       return visible.length;
     }
   };
+
+
+  function pluginThumb(item) {
+    const ch = String(item.label || item.id || '?').trim().charAt(0).toUpperCase();
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">'
+      + '<rect width="64" height="64" rx="12" fill="#7c3aed"/>'
+      + '<text x="32" y="42" font-family="system-ui,sans-serif" font-size="32" font-weight="700" fill="#fff" text-anchor="middle">' + ch + '</text></svg>';
+    return 'data:image/svg+xml,' + encodeURIComponent(svg);
+  }
 
   window.SPINE_PLUGINS = api;
 })();

@@ -896,6 +896,32 @@
     .slider-meta { bottom: 8px; width: calc(100% - 96px); }
     .slider-skills { font-size: 9px; text-align: center; }
   }
+
+  /* close icon top-right */
+  .auth-card { position: relative; }
+  .auth-close {
+    position: absolute; top: 10px; right: 10px;
+    width: 30px; height: 30px; display: grid; place-items: center;
+    border-radius: 999px; border: 1px solid rgba(180,107,255,.35);
+    background: rgba(255,255,255,.04); color: var(--text); cursor: pointer; padding: 0;
+  }
+  .auth-close:hover { border-color: var(--neon2); color: var(--neon2); }
+
+  /* plugins as thumbnail cards, not a checkbox list */
+  #pluginsList { display: flex; flex-wrap: wrap; gap: 8px; }
+  .plugin-thumb {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    width: 110px; padding: 10px 8px; text-align: center;
+    border-radius: 10px; border: 1px solid rgba(94,231,255,.28);
+    background: rgba(255,255,255,.03); color: var(--text); cursor: pointer;
+    transition: border-color .15s, outline-color .15s, background .15s;
+  }
+  .plugin-thumb:not(:disabled):hover { border-color: var(--neon2); outline: 1px solid var(--neon2); outline-offset: 1px; }
+  .plugin-thumb.is-on { border-color: var(--paid); background: rgba(94,231,255,.08); outline: 1px solid var(--paid); outline-offset: 1px; }
+  .plugin-thumb:disabled { cursor: default; opacity: .55; }
+  .plugin-thumb__img { width: 44px; height: 44px; border-radius: 8px; object-fit: contain; }
+  .plugin-thumb__title { font-size: .72rem; font-weight: 800; line-height: 1.15; }
+  .plugin-thumb__desc { font-size: .62rem; color: var(--muted); line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 </style>
 </head>
 <body>
@@ -945,6 +971,9 @@
 <!-- Member auth modal -->
 <div class="auth-modal" id="authModal" aria-hidden="true">
   <div class="auth-card" role="dialog" aria-modal="true" aria-labelledby="authTitle" tabindex="-1">
+    <button class="auth-close" id="authCloseBtn" type="button" aria-label="Close">
+      <svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
     <h3 id="authTitle">Sign in to Spine</h3>
     <p id="authSubtitle">Sign in to use Spine.moda agents.</p>
     <div id="authRegisterFields" style="display:none;">
@@ -957,7 +986,7 @@
     <input id="authPassword" type="password" autocomplete="current-password" placeholder="At least 8 characters">
     <div class="auth-actions">
       <button class="btn neon" id="authSubmitBtn" type="button">Sign in</button>
-      <button class="btn" id="authCancelBtn" type="button">Cancel</button>
+      
     </div>
     <div class="auth-switch" id="authSwitchWrap">No account? <button id="authSwitchBtn" type="button">Register</button></div>
     <div class="pro-upgrade" id="proUpgrade" style="display:none;">
@@ -4656,7 +4685,7 @@ function openAuthModal(mode = 'login') {
     if (sw) sw.innerHTML = isReg ? 'Already have an account? <button id="authSwitchBtn" type="button">Sign in</button>' : 'No account? <button id="authSwitchBtn" type="button">Register</button>';
     if (pwd) pwd.autocomplete = isReg ? 'new-password' : 'current-password';
   }
-  const focusEl = isAccount ? document.getElementById('authCancelBtn') : document.getElementById('authEmail');
+  const focusEl = isAccount ? document.getElementById('authCloseBtn') : document.getElementById('authEmail');
   spineOpenModal(modal, focusEl);
 }
 function closeAuthModal() {
@@ -4756,7 +4785,7 @@ document.getElementById('memberLogoutBtn')?.addEventListener('click', async () =
   spineMember = null;
   updateMemberUI();
 });
-document.getElementById('authCancelBtn')?.addEventListener('click', closeAuthModal);
+document.getElementById('authCloseBtn')?.addEventListener('click', closeAuthModal);
 document.getElementById('authSubmitBtn')?.addEventListener('click', submitAuth);
 // Prototype-only upgrade: flips a local flag, no payment or upstream account change.
 document.getElementById('proUpgradeBtn')?.addEventListener('click', async (e) => {

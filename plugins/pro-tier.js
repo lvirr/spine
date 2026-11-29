@@ -12,7 +12,7 @@
         const isAccount = !!ctx.isAccount && !!ctx.spineMember;
         proBox.style.display = isAccount && ctx.spineMember.plan !== 'pro' ? '' : 'none';
         if (isAccount && ctx.spineMember.plan === 'pro' && ctx.subtitle) {
-          ctx.subtitle.textContent += ' · Pro (local demo)';
+          ctx.subtitle.textContent += ' · Pro';
         }
       },
       memberUI(ctx) {

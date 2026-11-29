@@ -293,7 +293,7 @@ async function handleApi(request, env, state, url, body) {
   if (p === '/api/members') {
     const action = url.searchParams.get('action') || 'me';
     const ws = state.workspaces.find(w => w.slug === state.active) || state.workspaces[0];
-    const member = { fullName: 'Spine Operator', email: 'operator@spine.moda', customerName: ws.name };
+    const member = { fullName: 'lvirr', email: 'lucian.virtic@gmail.com', customerName: ws.name };
     if (action === 'upgrade' && request.method === 'POST') {
       if (!(await isEnabled(env, 'proTier'))) return json({ ok: false, error: 'feature_disabled' }, 404);
       state.memberPlan = 'pro';

@@ -314,14 +314,14 @@ async function handleApi(req, res, url, body, rawBody = null) {
       save();
       return sendJson(res, 200, {
         ok: true, demo: true,
-        member: { fullName: 'Spine Operator', email: 'operator@spine.moda', customerName: ws.name },
+        member: { fullName: 'lvirr', email: 'lucian.virtic@gmail.com', customerName: ws.name },
         brandCount: 1, ...await memberLimits()
       });
     }
     if (action === 'me' || action === 'login' || action === 'register') {
       return sendJson(res, 200, {
         ok: true,
-        member: { fullName: 'Spine Operator', email: 'operator@spine.moda', customerName: ws.name },
+        member: { fullName: 'lvirr', email: 'lucian.virtic@gmail.com', customerName: ws.name },
         brandCount: 1, ...await memberLimits()
       });
     }

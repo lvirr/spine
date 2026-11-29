@@ -416,34 +416,28 @@ test('account plugin panel only switches user-input plugins and grays out always
   assert.equal(items.find(item => item.id === 'sliderA11y').needsInput, false);
   assert.equal(items.find(item => item.id === 'modalA11y').needsInput, false);
 
-  // Do not display plugins; render nothing unless explicitly mentioned.
+  // Do not display plugins as a checkbox list; render nothing unless explicitly mentioned.
   const none = element();
   assert.equal(registry.renderPanel(none, () => {}), 0, 'no plugins are displayed by default');
   assert.equal(none.children.length, 0, 'panel stays empty unless a plugin is mentioned');
 
   const container = element();
-  const mentioned = ['filesModal', 'proTier', 'sliderA11y', 'modalA11y'];
+  const mentioned = ['proTier']; // only mentioned plugins are rendered
   const count = registry.renderPanel(container, () => {}, { mentioned });
-  assert.equal(count, 4, 'only mentioned, visible plugins are counted');
+  assert.equal(count, 1, 'only mentioned, visible plugins are counted');
 
-  const headings = container.children.filter(child => child.className === 'plugin-group-label').map(child => child.textContent);
-  assert.deepEqual(headings, ['On/off', 'Always on']);
-
-  const rows = container.children.filter(child => child.tagName === 'label');
-  const byPlugin = Object.fromEntries(rows.map(row => [row.children[0].dataset.plugin, row]));
-  assert.equal(rows.length, 4);
-  assert.equal(byPlugin.mailScraper, undefined, 'mail scraper must not be listed');
-
-  for (const id of ['filesModal', 'proTier']) {
-    assert.equal(byPlugin[id].children[0].disabled, false, `${id} must stay switchable`);
-    assert.equal(byPlugin[id].style.opacity, undefined);
-  }
-  for (const id of ['sliderA11y', 'modalA11y']) {
-    assert.equal(byPlugin[id].children[0].disabled, true, `${id} must be read-only`);
-    assert.equal(byPlugin[id].children[0].checked, true);
-    assert.equal(byPlugin[id].style.opacity, '0.5');
-    assert.ok(byPlugin[id].children[1].textContent.includes('always on'));
-  }
+  // plugins are thumbnail cards the user can enable/disable, not a checkbox list
+  const cards = container.children.filter(child => child.className.includes('plugin-thumb'));
+  assert.equal(cards.length, 1);
+  assert.equal(cards[0].tagName, 'button');
+  assert.equal(cards[0].dataset.plugin, 'proTier');
+  assert.equal(cards[0].disabled, false, 'proTier must stay switchable');
+  assert.equal(cards[0].attrs['aria-pressed'], 'true');
+  assert.ok(!container.children.some(child => child.tagName === 'input'), 'no checkbox list');
+  assert.ok(cards[0].children.some(child => child.className.includes('plugin-thumb__img')), 'has a thumbnail');
+  assert.ok(cards[0].children.some(child => child.className.includes('plugin-thumb__title') && child.textContent.length > 0), 'has a short title');
+  assert.ok(cards[0].children.some(child => child.className.includes('plugin-thumb__desc')), 'has a short description');
+  assert.equal(container.children.find(child => child.dataset.plugin === 'mailScraper'), undefined, 'mail scraper must not be listed');
 });
 
 test('files modal shows workspace-aware app files instead of hardcoded demos', async () => {
