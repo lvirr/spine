@@ -189,3 +189,35 @@ vercel deploy --prod --yes                 # NOT `vercel deploy --prod dist` (th
 - Inspect: `https://vercel.com/nc-app/spinee` → Deployments; `vercel inspect <deployment>`; promote `vercel deploy --prod`.
 
 **Not part of Vercel deploy:** production APIs live on **Cloudflare Pages `spine-api`** (`worker/index.mjs` → `pages/_worker.js`, R2). Vercel ships only the UI. Backend renames (e.g. agent key `brainy`→`spine`, `spine-api.pages.dev`) need a separate Cloudflare redeploy; note UI is additive-safe regardless. (spine.md §8 rollback/flag rules still apply.)
+
+## 10. Session memory — `spinemoda@gmail.com`, `proTier`, Cloudflare limits, build 2
+
+(No built-in cross-session memory; persisted here. `spine.md §9` = prod Vercel checklist.)
+
+**Identities.**
+- Testing/operator email here: **`spinemoda@gmail.com`**. (Same address also exists on GitHub `nSmartyGames`; active GitHub is **`lvirr`**; git `lucian.virtic@gmail.com`→`lvirr`; Vercel `lucianvirr`, team `nc-app`, `spinee`, **hobby**.) 
+- App Account page must show **`lvirr · lucian.virtic@gmail.com`**, **not** `Spine Operator · operator@spine.moda`, not `spinemoda@gmail.com`, via client `normalizeMember` (+ server `Spine Operator`→`lvirr`, `operator@spine.moda`→`lucian.virtic@gmail.com`, but production `/api/members` is **Cloudflare**, see below). `1/10 brands` + ` · Pro` retained; `Pro (local demo)` removed. 
+- **`proTier` `Pro` = app-local "no billing", NOT Vercel Pro / NOT Cloudflare.** Keep Vercel `nc-app/spinee` **hobby**; no `operator@spine.moda` team member; `operator@spine.moda` isn't a GitHub account.
+
+**Cloudflare limits (free plan, ~91%→100% daily Workers/Pages Functions; resets ~tomorrow).**
+- Production APIs = **Cloudflare `spine-api`** (Pages advanced-mode `pages/_worker.js`, `worker/index.mjs`, R2 `spine`, `spine-api.pages.dev`, alias used in `vercel.json`). Vercel rewrites `/api/*` + `/customers/*` → `spine-api.pages.dev`. **Static spine.moda (Vercel) stays up; `/api/*` may 429 until CF reset.**
+- **`https://3b7b0fd3.spine-api.pages.dev`** = a **per-deploy CF Pages preview** alias (`<hash>.spine-api.pages.dev`); **not** the spine.moda production API. Production uses `spine-api.pages.dev`.
+- **Do NOT redeploy `spine-api`, do NOT call Cloudflare API, no `wrangler`, no CF token.** Vercel-only. 
+- **Why both Vercel AND Cloudflare:** Vercel = static frontend + rewrites; Cloudflare = backend `/api/*` + `/customers/*` + R2. 
+
+**Build 2 (CF usage minimum; no CF calls).**
+- `spineApiRead(url, ttl)` read-through cache + in-flight de-dupe; `SPINE_READ_TTL=3000`; `spineApiReadInvalidate()`. 
+- `refreshSpineData()` **batched** `Promise.all`, **always fresh** + `spineApiReadInvalidate` + `ttl=0`, **no re-polling**; cache `GET /api/members?action=me`; **invalidate on writes** (`PUT /api/features/<id>`, member changes, `refreshSpineData`). 
+- `GET /api/features` + `/plugins/config.js` + `/plugins/*` + `/templates/*` + static = **Vercel**, not CF. `/plugins/config.js` `window.SPINE_FEATURE_CONFIG`. 
+
+**`proTier` not displayed for `spinemoda@gmail.com` (or any email) locally — NOT a CF issue.**
+- `renderPanel` → **`.plugin-thumb` card** (generated SVG thumb + short title + short description + `aria-pressed`, click enable/disable, **no checkbox**), **only `mentioned`**, **`proTier` only**, `PUT /api/features/proTier`. 
+- `proTier` **active**; `renderPanel` uses `window.SPINE_FEATURE_CONFIG`, **not** `/api/members`; **not** email/`plan`. 
+- Requires **`isAccount`** (`openAuthModal('account')` + signed-in `spineMember`), `window.SPINE_PLUGINS`, `proTier` `registered` + `enabled` + `!hidden`, `pluginsPanel`. 
+- **Panel cleanup:** `#authCancelBtn` Cancel **removed**; `.auth-close` **X top-right** on `.auth-card`, `aria-label="Close"`. 
+- **Some functions won't work locally** because local `server.mjs` has **no CF `spine-api`**, no R2, no CF quota, demo `/api/members`, no operator-token `/api/instagram`, etc.; `npm test` uses isolated temp servers. `proTier` **display** itself works locally. 
+- **`spinemoda@gmail.com`.** not `lvirr` in the app; `normalizeMember` only rewrites `Spine Operator`/`operator@spine.moda`. 
+
+**Vercel prod deploy** (unchanged): `npm test`, commit w/ `lucian.virtic@gmail.com`, `cd dist && vercel deploy --prod --yes`, `spinee`, `lucianvirr`, **no CF**. Deploy is **Vercel**; spine.moda APIs still hit CF. 
+
+**Naming.** Spine · Booking · My Brand · Market · Payments; **Celtic Salt** in Market; `proTier`; agent `spine` key; `renderPanel` mentioned-only; hover-outline thumb agent cards; logo removed; slogan `YOUR BRAIN SYSTEM FOR AI AGENTS`. `spine-api` NOT renamed.
