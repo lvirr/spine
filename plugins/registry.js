@@ -67,9 +67,13 @@
         if (typeof def.init === 'function') def.init(ctx || {});
       }
     },
-    renderPanel(container, onChange) {
+    renderPanel(container, onChange, opts = {}) {
       if (!container) return 0;
-      const visible = api.list().filter(item => !item.hidden);
+      // Do not display plugins. Only render plugins the caller explicitly mentions.
+      const mentioned = Array.isArray(opts.mentioned) ? opts.mentioned : [];
+      const visible = mentioned.length
+        ? api.list().filter(item => !item.hidden && mentioned.includes(item.id))
+        : [];
       container.innerHTML = '';
       if (!visible.length) return 0;
 

@@ -416,9 +416,15 @@ test('account plugin panel only switches user-input plugins and grays out always
   assert.equal(items.find(item => item.id === 'sliderA11y').needsInput, false);
   assert.equal(items.find(item => item.id === 'modalA11y').needsInput, false);
 
+  // Do not display plugins; render nothing unless explicitly mentioned.
+  const none = element();
+  assert.equal(registry.renderPanel(none, () => {}), 0, 'no plugins are displayed by default');
+  assert.equal(none.children.length, 0, 'panel stays empty unless a plugin is mentioned');
+
   const container = element();
-  const count = registry.renderPanel(container, () => {});
-  assert.equal(count, 4, 'only visible plugins are counted');
+  const mentioned = ['filesModal', 'proTier', 'sliderA11y', 'modalA11y'];
+  const count = registry.renderPanel(container, () => {}, { mentioned });
+  assert.equal(count, 4, 'only mentioned, visible plugins are counted');
 
   const headings = container.children.filter(child => child.className === 'plugin-group-label').map(child => child.textContent);
   assert.deepEqual(headings, ['On/off', 'Always on']);
