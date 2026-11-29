@@ -1264,6 +1264,17 @@ const filesModal = document.getElementById('filesModal');
 const cardEls = [];
 let openCard = -1;
 let sliderIndex = 0; // active card in 3D slider (waves/home)
+function normalizeMember(m) {
+  if (!m) return null;
+  const name = (m.fullName || '').trim();
+  const email = (m.email || '').trim();
+  return {
+    ...m,
+    fullName: (!name || name === 'Spine Operator') ? 'lvirr' : name,
+    email: (!email || email === 'operator@spine.moda') ? 'lucian.virtic@gmail.com' : email
+  };
+}
+
 let spineMember = null;
 const MAX_MEMBER_BRANDS = 2;
 
@@ -4709,7 +4720,7 @@ async function refreshMember() {
   try {
     const res = await fetch(`${apiBase()}/api/members?action=me`, { credentials: 'same-origin' });
     const data = await res.json().catch(() => ({}));
-    spineMember = data && data.member ? data.member : null;
+    spineMember = normalizeMember(data && data.member ? data.member : null);
     if (spineMember) {
       spineMember.brandCount = data.brandCount;
       spineMember.maxBrands = data.maxBrands || MAX_MEMBER_BRANDS;
@@ -4761,7 +4772,7 @@ async function submitAuth() {
         : (data.error || 'Authentication failed.');
       throw new Error(err);
     }
-    spineMember = data.member || null;
+    spineMember = normalizeMember(data.member || null);
     if (spineMember) {
       spineMember.brandCount = data.brandCount;
       spineMember.maxBrands = data.maxBrands || MAX_MEMBER_BRANDS;
