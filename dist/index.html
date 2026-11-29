@@ -2539,14 +2539,37 @@ function renderDrafts() {
                      d.platforms && d.platforms.meta ? 'Meta' : null].filter(Boolean).join(', ') || '(none)';
   root.textContent = `Latest draft · ${d.id}\nTemplate: ${d.template || '—'} · ${d.budget || '—'} ${d.currency || ''}/day\nPlatforms: ${platforms} · Days: ${d.days || 'not set'}\nApp: ${d.appUrl || '—'}\nStatus: ${d.status || 'draft'}`;
 }
+// ---------- build 2: reduce Cloudflare reads; no re-polling ----------
+const _apiReadCache = new Map();
+const _apiReadInflight = new Map();
+const SPINE_READ_TTL = 3000;
+
+async function spineApiRead(url, ttl = SPINE_READ_TTL) {
+  const hit = _apiReadCache.get(url);
+  if (hit && (Date.now() - hit.t) < ttl) return hit.data;
+  const pending = _apiReadInflight.get(url);
+  if (pending) return pending;
+  const p = (async () => {
+    const data = await spineApiFetch(url);
+    _apiReadCache.set(url, { t: Date.now(), data });
+    return data;
+  })();
+  _apiReadInflight.set(url, p);
+  try { return await p; }
+  finally { _apiReadInflight.delete(url); }
+}
+
+function spineApiReadInvalidate() { _apiReadCache.clear(); }
+
 async function refreshSpineData() {
   const qs = spineWorkspace ? `?workspace=${encodeURIComponent(spineWorkspace.slug)}` : '';
+  spineApiReadInvalidate();
   try {
     const [bookings, invoices, drafts, activity] = await Promise.all([
-      spineApiFetch('/api/bookings' + qs),
-      spineApiFetch('/api/invoices' + qs),
-      spineApiFetch('/api/campaigns/drafts' + qs),
-      spineApiFetch('/api/activity' + qs),
+      spineApiRead('/api/bookings' + qs, 0),
+      spineApiRead('/api/invoices' + qs, 0),
+      spineApiRead('/api/campaigns/drafts' + qs, 0),
+      spineApiRead('/api/activity' + qs, 0),
     ]);
     spineData = {
       bookings: Array.isArray(bookings.bookings) ? bookings.bookings : [],
@@ -4682,6 +4705,7 @@ function openAuthModal(mode = 'login') {
           });
           const data = await res.json().catch(() => ({}));
           if (!res.ok || !data.ok) throw new Error(data.error || 'toggle_failed');
+          spineApiReadInvalidate();
           const pluginMsg = document.getElementById('pluginsMsg');
           if (pluginMsg) pluginMsg.textContent = `${id} ${enabled ? 'on' : 'off'} · saved to ${data.source}`;
         }, { mentioned: ['proTier'] });
@@ -4718,8 +4742,7 @@ function updateMemberUI() {
 }
 async function refreshMember() {
   try {
-    const res = await fetch(`${apiBase()}/api/members?action=me`, { credentials: 'same-origin' });
-    const data = await res.json().catch(() => ({}));
+    const data = await spineApiRead('/api/members?action=me');
     spineMember = normalizeMember(data && data.member ? data.member : null);
     if (spineMember) {
       spineMember.brandCount = data.brandCount;
