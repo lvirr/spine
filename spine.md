@@ -155,3 +155,37 @@ GitHub is the **source of truth**; Vercel is only a deploy target. Do not use Ve
 - Plugin toggle writes are **not** bound to real member/admin authorization; upstream must gate them. The Cloudflare token in `local.txt` is broad — rotate it and use a scoped token in production.
 - Raw saved email HTML is stored and served unsanitised by design; treat it as untrusted if it is published to a public page.
 - Existing themes (`waves`, `spine`), agent panels, and API response shapes should stay additive unless a change is explicitly breaking.
+
+## 9. Production deploy to Vercel (spine.moda) — remembered checklist
+
+Hard-won rules from shipping prod. **No Vercel Pro / no extra team member needed.** The `spinee` project is on Vercel **hobby**, team `nc-app`, and production alias **spine.moda**.
+
+**Accounts (don't confuse):**
+- **GitHub account = `lvirr`** (repo `lvirr/spine`; `gh auth status` active account `lvirr`). **Vercel account = `lucianvirr`** (member of `nc-app`). "run as lucianvirr" = Vercel; git↔GitHub matching uses `lvirr`.
+- There's also an inactive `nSmartyGames` GitHub account on this machine; `gh auth logout -h github.com -u nSmartyGames` removes it. Keep `lvirr` active.
+
+**Git email must match a VERIFIED GitHub email — this is the usual block:**
+- `git config --global user.email "lucian.virtic@gmail.com"` **and** `git config user.email "lucian.virtic@gmail.com"` (repo-local overrides global!). `git config --global user.name "lvirr"`.
+- **`lucian.virtic@gmail.com`** is `lvirr`'s primary + verified + public email (`gh api user/emails`, needs `user` scope). Confirm with `gh auth refresh -h github.com -s user`.
+- **Do NOT use** `operator@spine.moda` (commit author that can't match any GitHub account), `spinemoda@gmail.com` (belongs to **`nSmartyGames`**, not `lvirr`), `your-email@example.com`, or `Lucian.virtic@gmail.com`-on-wrong-account.
+- Vercel reads the **commit author**, not just `git config`. **Commit first** so `git log -1 --format='%an <%ae>'` shows `<lucian.virtic@gmail.com>`, never `operator@spine.moda`.
+- The two Vercel blocks are distinct: (a) *"commit email … could not be matched to a GitHub account"* → git email + commit; (b) *"not a member of the team"* for `operator@spine.moda` → deploy as a member (`lucianvirr`); `operator@spine.moda` need **not** be added (hobby can't add members anyway; that would need Pro, which we don't want).
+
+**Deploy (deploy `dist/`, not repo root `.`):**
+```bash
+npm test                                   # 19 pass; also `node --check` inline JS
+git add -A && git commit -m "..."          # author = lucian.virtic@gmail.com
+cd /Users/lucianvirtic/spine/dist
+vercel link --project spinee --yes         # inside dist → output dir `.` = dist contents
+vercel whoami                              # lucianvirr
+vercel deploy --prod --yes                 # NOT `vercel deploy --prod dist` (that spins up a separate `dist` project)
+```
+- `vercel.json` rewrites `/api/*` + `/customers/*` → `https://spine-api.pages.dev` are in `dist/vercel.json`.
+- `.vercel`, `.env*`, `.env.local`, `dist/.env.local` are gitignored; `vercel link` creates `.env.local` (`VERCEL_OIDC_TOKEN`). A `dist/.gitignore` may be auto-added.
+- An earlier `vercel deploy --prod dist --yes` created a junk **`dist`** project; delete it in the dashboard. Deployed under `nc-app/spinee`, latest `spinee-*-nc-app.vercel.app`, alias **spine.moda**.
+- Verify: `curl -s https://spine.moda/ | grep ...`; production serves new build after short CDN propagation.
+- `vercel deploy` can exceed the shell timeout; run in background and wait for completion — **don't kill it** and **don't run two concurrent deploys**.
+- `git config user.email` does **not** rewrite existing `operator@spine.moda` commits; commit (or `git commit --amend --reset-author` / rebase) with the right email.
+- Inspect: `https://vercel.com/nc-app/spinee` → Deployments; `vercel inspect <deployment>`; promote `vercel deploy --prod`.
+
+**Not part of Vercel deploy:** production APIs live on **Cloudflare Pages `spine-api`** (`worker/index.mjs` → `pages/_worker.js`, R2). Vercel ships only the UI. Backend renames (e.g. agent key `brainy`→`spine`, `spine-api.pages.dev`) need a separate Cloudflare redeploy; note UI is additive-safe regardless. (spine.md §8 rollback/flag rules still apply.)
