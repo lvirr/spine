@@ -1,14 +1,37 @@
 const STATE_KEY = 'spine/state.json';
 const CONFIG_KEY = 'spine/features/config.json';
-const FEATURE_IDS = ['sliderA11y', 'proTier', 'modalA11y', 'filesModal', 'mailScraper'];
+const FEATURE_IDS = ['sliderA11y', 'proTier', 'modalA11y', 'filesModal', 'bio-products', 'inbox', 'mailScraper'];
+const FEATURE_ALIASES = { mailScraper: 'bio-products' };
+function canonicalFeatureId(id) {
+  return FEATURE_ALIASES[id] || id;
+}
 const DEFAULT_FEATURES = Object.fromEntries(FEATURE_IDS.map(id => [id, {
   enabled: true, tier: id === 'proTier' ? 'pro' : 'free', label: id, description: ''
 }]));
-const SEED_MAIL_INBOX = [{"id":"msg_bv_001","from":"Biovicta Products <ads@biovicta.ro>","to":"Lucian.virtic@gmail.com","subject":"Biovicta product ads — Collagen Glow Serum","date":"2026-11-24T09:12:00.000Z","bodyHtml":"<!doctype html>\n<html lang=\"en\">\n<head><meta charset=\"utf-8\"><title>Biovicta — Collagen Glow Serum</title></head>\n<body style=\"margin:0;background:#f7f3ee;font-family:Arial,sans-serif;color:#26302b;\">\n  <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 12px;\">\n    <table role=\"presentation\" width=\"600\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width:600px;background:#fff;border-radius:14px;overflow:hidden;\">\n      <tr><td style=\"background:#0d5c46;color:#fff;padding:26px;text-align:center;\"><h1 style=\"margin:0;font-size:30px;\">Collagen Glow Serum</h1><p style=\"margin:8px 0 0;\">Biovicta product ads · new arrival</p></td></tr>\n      <tr><td style=\"padding:26px;\"><p style=\"font-size:16px;line-height:1.5;\">A lightweight daily serum with marine collagen and vitamin C. Made for firm, luminous skin.</p><p style=\"font-size:22px;color:#0d5c46;font-weight:bold;\">129 RON</p><a href=\"https://biovicta.ro/product/collagen-glow\" style=\"display:inline-block;background:#0d5c46;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;\">Shop now</a></td></tr>\n    </table>\n  </td></tr></table>\n</body>\n</html>"},{"id":"msg_bv_002","from":"Biovicta Offers <promo@biovicta.ro>","to":"Lucian.virtic@gmail.com","subject":"Biovicta product ads — Matcha Ritual Kit","date":"2026-11-23T14:05:00.000Z","bodyHtml":"<!doctype html>\n<html lang=\"ro\">\n<head><meta charset=\"utf-8\"><title>Biovicta — Matcha Ritual Kit</title></head>\n<body style=\"margin:0;background:#eef5e9;font-family:Arial,sans-serif;color:#1f3324;\">\n  <div style=\"max-width:600px;margin:32px auto;background:#fff;border-radius:16px;padding:28px;\">\n    <h1 style=\"color:#2f7d42;\">Matcha Ritual Kit</h1>\n    <p>Biovicta product ads — ceremonial matcha, bamboo whisk and a ceramic bowl in one box.</p>\n    <p style=\"font-size:24px;color:#2f7d42;font-weight:bold;\">189 RON</p>\n    <a href=\"https://biovicta.ro/product/matcha-ritual\" style=\"background:#2f7d42;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;\">Comanda acum</a>\n  </div>\n</body>\n</html>"},{"id":"msg_bv_003","from":"Biovicta News <news@biovicta.ro>","to":"Lucian.virtic@gmail.com","subject":"Biovicta product ads — Weekly digest","date":"2026-11-22T10:00:00.000Z","bodyHtml":"<p>No product template this week.</p>"},{"id":"msg_other_001","from":"Partner <hello@other-domain.com>","to":"Lucian.virtic@gmail.com","subject":"Biovicta product ads — not from Biovicta","date":"2026-11-21T08:00:00.000Z","bodyHtml":"<!doctype html>\n<html lang=\"en\">\n<head><meta charset=\"utf-8\"><title>Biovicta — Collagen Glow Serum</title></head>\n<body style=\"margin:0;background:#f7f3ee;font-family:Arial,sans-serif;color:#26302b;\">\n  <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 12px;\">\n    <table role=\"presentation\" width=\"600\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width:600px;background:#fff;border-radius:14px;overflow:hidden;\">\n      <tr><td style=\"background:#0d5c46;color:#fff;padding:26px;text-align:center;\"><h1 style=\"margin:0;font-size:30px;\">Collagen Glow Serum</h1><p style=\"margin:8px 0 0;\">Biovicta product ads · new arrival</p></td></tr>\n      <tr><td style=\"padding:26px;\"><p style=\"font-size:16px;line-height:1.5;\">A lightweight daily serum with marine collagen and vitamin C. Made for firm, luminous skin.</p><p style=\"font-size:22px;color:#0d5c46;font-weight:bold;\">129 RON</p><a href=\"https://biovicta.ro/product/collagen-glow\" style=\"display:inline-block;background:#0d5c46;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;\">Shop now</a></td></tr>\n    </table>\n  </td></tr></table>\n</body>\n</html>"},{"id":"msg_bv_004","from":"Biovicta News <news@biovicta.ro>","to":"Lucian.virtic@gmail.com","subject":"Weekly newsletter","date":"2026-11-20T10:00:00.000Z","bodyHtml":"<!doctype html><html><body><h1>Biovicta weekly newsletter</h1></body></html>"}];
+const SEED_MAIL_INBOX = [{"id":"msg_bv_001","from":"Biovicta Products <ads@biovicta.ro>","to":"Lucian.virtic@gmail.com","subject":"Biovicta product ads — Collagen Glow Serum","date":"2026-11-24T09:12:00.000Z","bodyHtml":"<!doctype html>\n<html lang=\"en\">\n<head><meta charset=\"utf-8\"><title>Biovicta — Collagen Glow Serum</title></head>\n<body style=\"margin:0;background:#f7f3ee;font-family:Arial,sans-serif;color:#26302b;\">\n  <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 12px;\">\n    <table role=\"presentation\" width=\"600\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width:600px;background:#fff;border-radius:14px;overflow:hidden;\">\n      <tr><td style=\"background:#0d5c46;color:#fff;padding:26px;text-align:center;\"><h1 style=\"margin:0;font-size:30px;\">Collagen Glow Serum</h1><p style=\"margin:8px 0 0;\">Biovicta product ads · new arrival</p></td></tr>\n      <tr><td style=\"padding:26px;\"><p style=\"font-size:16px;line-height:1.5;\">A lightweight daily serum with marine collagen and vitamin C. Made for firm, luminous skin.</p><p style=\"font-size:22px;color:#0d5c46;font-weight:bold;\">129 RON</p><a href=\"https://biovicta.ro/products/colagen-hidrolizat-pulbere\" style=\"display:inline-block;background:#0d5c46;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;\">Shop now</a></td></tr>\n    </table>\n  </td></tr></table>\n</body>\n</html>"},{"id":"msg_bv_002","from":"Biovicta Offers <promo@biovicta.ro>","to":"Lucian.virtic@gmail.com","subject":"Biovicta product ads — Matcha Ritual Kit","date":"2026-11-23T14:05:00.000Z","bodyHtml":"<!doctype html>\n<html lang=\"ro\">\n<head><meta charset=\"utf-8\"><title>Biovicta — Matcha Ritual Kit</title></head>\n<body style=\"margin:0;background:#eef5e9;font-family:Arial,sans-serif;color:#1f3324;\">\n  <div style=\"max-width:600px;margin:32px auto;background:#fff;border-radius:16px;padding:28px;\">\n    <h1 style=\"color:#2f7d42;\">Matcha Ritual Kit</h1>\n    <p>Biovicta product ads — ceremonial matcha, bamboo whisk and a ceramic bowl in one box.</p>\n    <p style=\"font-size:24px;color:#2f7d42;font-weight:bold;\">189 RON</p>\n    <a href=\"https://biovicta.ro/products/ceai-matcha-eco-pulbere-100g\" style=\"background:#2f7d42;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;\">Comanda acum</a>\n  </div>\n</body>\n</html>"},{"id":"msg_bv_003","from":"Biovicta News <news@biovicta.ro>","to":"Lucian.virtic@gmail.com","subject":"Biovicta product ads — Weekly digest","date":"2026-11-22T10:00:00.000Z","bodyHtml":"<p>No product template this week.</p>"},{"id":"msg_other_001","from":"Partner <hello@other-domain.com>","to":"Lucian.virtic@gmail.com","subject":"Biovicta product ads — not from Biovicta","date":"2026-11-21T08:00:00.000Z","bodyHtml":"<!doctype html>\n<html lang=\"en\">\n<head><meta charset=\"utf-8\"><title>Biovicta — Collagen Glow Serum</title></head>\n<body style=\"margin:0;background:#f7f3ee;font-family:Arial,sans-serif;color:#26302b;\">\n  <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 12px;\">\n    <table role=\"presentation\" width=\"600\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width:600px;background:#fff;border-radius:14px;overflow:hidden;\">\n      <tr><td style=\"background:#0d5c46;color:#fff;padding:26px;text-align:center;\"><h1 style=\"margin:0;font-size:30px;\">Collagen Glow Serum</h1><p style=\"margin:8px 0 0;\">Biovicta product ads · new arrival</p></td></tr>\n      <tr><td style=\"padding:26px;\"><p style=\"font-size:16px;line-height:1.5;\">A lightweight daily serum with marine collagen and vitamin C. Made for firm, luminous skin.</p><p style=\"font-size:22px;color:#0d5c46;font-weight:bold;\">129 RON</p><a href=\"https://biovicta.ro/products/colagen-hidrolizat-pulbere\" style=\"display:inline-block;background:#0d5c46;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;\">Shop now</a></td></tr>\n    </table>\n  </td></tr></table>\n</body>\n</html>"},{"id":"msg_bv_004","from":"Biovicta News <news@biovicta.ro>","to":"Lucian.virtic@gmail.com","subject":"Weekly newsletter","date":"2026-11-20T10:00:00.000Z","bodyHtml":"<!doctype html><html><body><h1>Biovicta weekly newsletter</h1></body></html>"}];
 
-const APP_FILE_RE = /^(?:app_[a-z0-9_]+(?:\.html|\.md)|[a-z0-9_]+\/app_\d{2}_\d{2}\.html|[a-z0-9_]+\/app\.md|[a-z0-9_]+_app\.(?:html|md))$/;
+const APP_FILE_RE = /^[a-z0-9]+\/[a-z0-9-]+-\d{2}-\d{2}-\d{2}-\d{4}(?:-backup\.html)?$/;
 const SENDER_DOMAIN = 'biovicta.ro';
 const MAILBOX = 'Lucian.virtic@gmail.com';
+// Local demo identity; production would read it from the authenticated session.
+// Username = email local part with spaces/punctuation stripped.
+const DEMO_MEMBER = { email: 'lucian.virtic@gmail.com', username: 'lucianvirtic' };
+function usernameFromEmail(value) {
+  return String(value || '').split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '') || 'user';
+}
+function pageSlug(value) {
+  return String(value || 'app').normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48) || 'app';
+}
+function pageStamp(date = new Date()) {
+  const pad = n => String(n).padStart(2, '0');
+  return `${String(date.getFullYear()).slice(-2)}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}-${pad(date.getHours())}${pad(date.getMinutes())}`;
+}
+function usernameRules(member) {
+  const created = Date.parse(member.createdAt || new Date().toISOString());
+  const daysLeft = Math.max(0, 15 - Math.floor((Date.now() - created) / 86400000));
+  return { usernameEditable: !member.usernameEditedAt && daysLeft > 0, usernameDaysLeft: daysLeft };
+}
 const AD_SUBJECT_RE = /(biovicta|product|produs|promo|oferta|pret|price|\bads?\b|reclam|campaign|\bnou\b|\bnew\b)/i;
 
 const CORS = {
@@ -52,16 +75,14 @@ function seed() {
       { id: 'ev_3', workspace: 'neon_wellness', agent: 'brandi', text: 'App published · Neon Wellness', createdAt: ago(30) },
       { id: 'ev_5', workspace: 'atlas_coffee', agent: 'booki', text: 'Booking created · 11:00 · pending QC', createdAt: ago(2) }
     ],
-    apps: [{
-      file: 'neon_wellness/app_0001.html', mdFile: 'neon_wellness/app_0001.md',
-      customer: 'neon_wellness', brand: 'Neon Wellness', template: 'Brand Store', theme: 'spine',
-      ts: Math.floor(now / 1000), source: '# Neon Wellness\n\nSeeded customer app.',
-      answers: {}, sections: [], collections: []
-    }],
+    apps: [],
     instagramPosts: [],
     mailInbox: SEED_MAIL_INBOX,
     mailProductLine: [],
     mailTemplates: [],
+    productAds: [],
+    assets: [],
+    member: { ...DEMO_MEMBER, createdAt: new Date(now).toISOString(), usernameEditedAt: null },
     memberPlan: 'free'
   };
 }
@@ -74,8 +95,11 @@ async function getState(env) {
   const obj = await env.SPINE.get(STATE_KEY);
   if (obj) {
     const state = await obj.json();
-    for (const key of ['apps', 'instagramPosts', 'mailInbox', 'mailProductLine', 'mailTemplates']) {
+    for (const key of ['apps', 'instagramPosts', 'mailInbox', 'mailProductLine', 'mailTemplates', 'productAds', 'assets']) {
       if (!Array.isArray(state[key])) state[key] = [];
+    }
+    if (!state.member || !state.member.username) {
+      state.member = { ...DEMO_MEMBER, createdAt: new Date().toISOString(), usernameEditedAt: null };
     }
     return state;
   }
@@ -90,7 +114,12 @@ async function getConfig(env) {
   try {
     const config = await obj.json();
     const features = {};
-    for (const id of FEATURE_IDS) features[id] = { ...(DEFAULT_FEATURES[id] || {}), ...((config.features || {})[id] || {}) };
+    for (const id of FEATURE_IDS) {
+      const raw = (config.features || {});
+      const incoming = raw[id] || (id === 'mailScraper' ? raw['bio-products'] : raw.mailScraper);
+      features[id] = { ...(DEFAULT_FEATURES[id] || {}), ...(incoming || {}) };
+    }
+    features.mailScraper = { ...features['bio-products'] };
     return { ...config, version: 1, features, source: 'r2' };
   } catch {
     return { version: 1, features: DEFAULT_FEATURES, updatedAt: null, updatedBy: 'defaults', source: 'default' };
@@ -98,29 +127,45 @@ async function getConfig(env) {
 }
 
 async function isEnabled(env, id) {
+  id = canonicalFeatureId(id);
   const config = await getConfig(env);
   return !!(config.features[id] && config.features[id].enabled);
 }
 
 async function setFeature(env, id, enabled) {
+  id = canonicalFeatureId(id);
   const config = await getConfig(env);
   config.features[id] = { ...(config.features[id] || {}), enabled: !!enabled };
+  config.features.mailScraper = { ...config.features[id] };
   config.updatedAt = new Date().toISOString();
   config.updatedBy = 'spine-backend';
   await env.SPINE.put(CONFIG_KEY, JSON.stringify(config));
   return config;
 }
 
+function isLocalAdmin(state) {
+  const email = String(state?.member?.email || '').toLowerCase();
+  const username = String(state?.member?.username || '').toLowerCase();
+  return email === DEMO_MEMBER.email.toLowerCase() || username === DEMO_MEMBER.username.toLowerCase();
+}
+
 async function memberLimits(env, state) {
-  const pro = (await isEnabled(env, 'proTier')) && state.memberPlan === 'pro';
+  const pro = (await isEnabled(env, 'proTier')) && (state.memberPlan === 'pro' || isLocalAdmin(state));
+  const admin = isLocalAdmin(state);
   return {
     plan: pro ? 'pro' : 'free',
     maxBrands: pro ? 10 : 2,
     maxWorkspaces: pro ? 10 : 2,
     priorityPublishing: pro,
     instagramScheduling: pro,
-    activityHistory: pro ? 200 : 50
+    activityHistory: pro ? 200 : 50,
+    maxApps: admin && pro ? 999 : (pro ? 10 : 1),
+    maxAssets: admin && pro ? 9999 : (pro ? 200 : 10),
+    maxAssetBytes: pro ? 50 * 1024 * 1024 : 5 * 1024 * 1024
   };
+}
+function ownedApps(state) {
+  return (state.apps || []).filter(a => a.owner === state.member.email);
 }
 
 function addEvent(state, workspace, agent, text) {
@@ -185,6 +230,150 @@ function publicMailTemplate(template) {
   return { ...rest, hasHtml: true, savedAsIs: true, free: true };
 }
 
+function productSlug(name) {
+  return String(name || 'product').normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'product';
+}
+function productLinkFromHtml(html) {
+  const match = String(html || '').match(/href=["'](https?:\/\/(?:www\.)?biovicta\.ro\/product(?:s)?\/[^"']+)["']/i);
+  return match ? match[1] : '';
+}
+
+function productAdPage(ad) {
+  const hero = String(ad.heroImage || '/templates/canva/matcha-ritual-01.png').replace(/"/g, '%22');
+  const name = escapeHtml(ad.name);
+  const product = escapeHtml(ad.productUrl || '#');
+  const style = `<style>
+    .spine-hero{position:relative;min-height:340px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px;overflow:hidden;
+      background-image:linear-gradient(rgba(5,1,13,.55),rgba(5,1,13,.72)),url('${hero}');background-size:cover;background-position:center;}
+    .spine-hero h1{margin:0;color:#fff;font-size:clamp(2rem,7vw,4rem);font-weight:900;text-shadow:0 4px 18px rgba(0,0,0,.7);}
+    .spine-hero p{margin:0;color:#5ee7ff;font-size:.85rem;letter-spacing:.08em;text-transform:uppercase;}
+    .spine-hero a.spine-cta{display:inline-block;margin-top:12px;padding:12px 24px;border-radius:999px;background:#5ee7ff;color:#05010d;font-weight:800;text-decoration:none;}
+    .spine-private{position:absolute;top:12px;right:14px;font-size:.65rem;letter-spacing:.1em;color:#fff;opacity:.8;}
+  </style>`;
+  const heroMarkup = `<header class="spine-hero"><span class="spine-private">SPINE · PRIVATE SHOPPING LIST</span><h1>${name}</h1><p>Product ad · @biovicta.ro</p><a class="spine-cta" href="${product}">Shop now</a></header>`;
+  let page = String(ad.html || '');
+  if (/<head[^>]*>/i.test(page)) page = page.replace(/<head[^>]*>/i, m => m + style);
+  else page = style + page;
+  if (/<body[^>]*>/i.test(page)) page = page.replace(/<body[^>]*>/i, m => m + heroMarkup);
+  else page = heroMarkup + page;
+  return page;
+}
+const SHOP_PAGE_CSS = `
+  *{box-sizing:border-box}body{margin:0;background:#05010d;color:#fff;font-family:Inter,system-ui,sans-serif;}
+  .hero{position:relative;min-height:260px;display:flex;flex-direction:column;justify-content:flex-end;padding:32px;
+    background-image:linear-gradient(rgba(5,1,13,.35),rgba(5,1,13,.92)),url('/templates/canva/matcha-ritual-01.png');background-size:cover;background-position:center;}
+  .hero small{color:#5ee7ff;letter-spacing:.14em;text-transform:uppercase;font-weight:800;}
+  .hero h1{margin:8px 0 0;font-size:clamp(2rem,6vw,3.6rem);font-weight:900;letter-spacing:-.03em;}
+  main{max-width:1080px;margin:0 auto;padding:28px 20px 60px;}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;}
+  .card{display:block;text-decoration:none;color:inherit;border:1px solid rgba(180,107,255,.3);border-radius:14px;overflow:hidden;background:rgba(255,255,255,.03);transition:transform .2s,border-color .2s;}
+  .card:hover{transform:translateY(-3px);border-color:#5ee7ff;}
+  .card__img{height:150px;background:center/cover no-repeat rgba(94,231,255,.08);}
+  .card__body{padding:12px 14px;display:flex;flex-direction:column;gap:4px;}
+  .card__body span{font-size:.75rem;color:#5ee7ff;}
+  .empty{color:#9b8ab8;line-height:1.6;}
+`;
+function shopShell({ title, label, heading, heroImage, body }) {
+  const heroStyle = heroImage
+    ? ` style="background-image:linear-gradient(rgba(5,1,13,.35),rgba(5,1,13,.92)),url('${escHtml(heroImage)}')"`
+    : '';
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${escHtml(title)}</title><style>${SHOP_PAGE_CSS}</style></head>
+<body><header class="hero"${heroStyle}><small>${escHtml(label)}</small><h1>${escHtml(heading)}</h1></header>
+<main>${body}</main></body></html>`;
+}
+function shopCardGrid(entries) {
+  if (!entries.length) return '<p class="empty">Nothing here yet.</p>';
+  return `<div class="grid">${entries.map(e => `<a class="card" href="${escHtml(e.href)}">
+        <div class="card__img"${e.heroImage ? ` style="background-image:url('${escHtml(e.heroImage)}')"` : ''}></div>
+        <div class="card__body"><strong>${escHtml(e.name)}</strong><span>${escHtml(e.meta || 'View →')}</span></div>
+      </a>`).join('')}</div>`;
+}
+function appFolderOf(file) {
+  return String(file || '').split('/')[1]?.replace(/-\d{2}-\d{2}-\d{2}-\d{4}(?:-backup\.html)?$/, '') || '';
+}
+function brandAppFor(state, brand) {
+  const wanted = pageSlug(brand);
+  return (state.apps || [])
+    .filter(a => appFolderOf(a.file) === wanted)
+    .sort((a, b) => (b.ts || 0) - (a.ts || 0))[0] || null;
+}
+// Collections belong to the customer, not to a single published page. A brand
+// can be re-published as a new page (or a different template), so read the
+// collections from every page in the same workspace and keep the richest copy
+// of each collection. This is what makes an older collection show up after a
+// fresh page is created.
+function collectionsForBrand(state, brand) {
+  const app = brandAppFor(state, brand);
+  const customer = app ? app.customer : '';
+  const wanted = pageSlug(brand);
+  const pages = (state.apps || []).filter(a =>
+    appFolderOf(a.file) === wanted || (customer && a.customer === customer));
+  const byKey = new Map();
+  for (const page of pages) {
+    for (const c of (Array.isArray(page.collections) ? page.collections : [])) {
+      const key = c.id || c.slug || c.name;
+      if (!key) continue;
+      const count = Array.isArray(c.items) ? c.items.length : 0;
+      const previous = byKey.get(key);
+      const previousCount = previous && Array.isArray(previous.items) ? previous.items.length : 0;
+      if (!previous || count > previousCount) byKey.set(key, c);
+    }
+  }
+  return [...byKey.values()];
+}
+function shopMoney(product) {
+  const n = Number(product && product.price) || 0;
+  const cur = String((product && product.currency) || 'RON').toUpperCase();
+  return (cur === 'EUR' ? '€' : cur === 'USD' ? '$' : cur + ' ') + n.toFixed(2);
+}
+function shopListPage(brand, entries) {
+  const cards = entries.length
+    ? shopCardGrid(entries)
+    : '<p class="empty">No collections or saved product ads yet. Add a product from Brandi Creator or the Market agent.</p>';
+  return shopShell({ title: `${brand} · collections`, label: 'Spine · collections', heading: brand, body: cards });
+}
+function shopCollectionPage(brand, collection) {
+  const items = Array.isArray(collection.items) ? collection.items : [];
+  const entries = items.map(it => ({
+    href: `/shop/${encodeURIComponent(brand)}/${encodeURIComponent(it.slug || productSlug(it.name))}`,
+    name: it.name,
+    heroImage: it.image,
+    meta: (Number(it.price) ? shopMoney(it) : 'View product') + (it.discount ? ` · -${Number(it.discount)}%` : '')
+  }));
+  const intro = collection.description
+    ? `<p class="empty" style="color:#cbbde0;margin:0 0 18px;">${escHtml(collection.description)}</p>` : '';
+  return shopShell({ title: `${collection.name} · ${brand}`, label: 'Spine · collection', heading: collection.name, heroImage: collection.image, body: intro + shopCardGrid(entries) });
+}
+function shopProductPage(brand, item) {
+  const price = Number(item.price)
+    ? `<div style="font-size:1.6rem;font-weight:900;color:#5ee7ff;">${escHtml(shopMoney(item))}${Number(item.compareAt) > Number(item.price) ? ` <s style="opacity:.5;font-size:1rem;font-weight:400;">${escHtml(shopMoney({ ...item, price: item.compareAt }))}</s>` : ''}</div>` : '';
+  const desc = item.description ? `<p style="line-height:1.6;color:#cbbde0;">${escHtml(item.description)}</p>` : '';
+  const buy = item.url
+    ? `<a href="${escHtml(item.url)}" style="display:inline-block;padding:14px 30px;margin-top:10px;font-weight:900;color:#05010d;background:#5ee7ff;border-radius:999px;text-decoration:none;">Shop now</a>` : '';
+  return shopShell({ title: `${item.name} · ${brand}`, label: 'Spine · product', heading: item.name, heroImage: item.image, body: `<div style="max-width:640px;margin:0 auto;">${desc}${price}${buy}</div>` });
+}
+function matchaRitualPage() {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Matcha Ritual · Spine public ad</title>
+<style>
+  *{box-sizing:border-box}body{margin:0;background:#0b0f0a;color:#f4f7f1;font-family:Inter,system-ui,sans-serif;}
+  .hero{position:relative;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;
+    background-image:linear-gradient(rgba(5,1,13,.38),rgba(5,1,13,.82)),url('/templates/canva/matcha-ritual-01.png');background-size:cover;background-position:center;}
+  .hero small{color:#c8f08a;letter-spacing:.2em;text-transform:uppercase;font-size:.8rem;}
+  .hero h1{font-size:clamp(2.6rem,9vw,6rem);margin:12px 0;font-weight:900;letter-spacing:-.04em;text-shadow:0 6px 30px rgba(0,0,0,.8);}
+  .hero p{max-width:640px;font-size:1.05rem;line-height:1.6;color:#e6f0dc;}
+  .price{font-size:1.8rem;font-weight:900;color:#c8f08a;margin:14px 0;}
+  .cta{display:inline-block;margin-top:16px;padding:14px 32px;border-radius:999px;background:#c8f08a;color:#0b0f0a;font-weight:900;text-decoration:none;}
+  footer{padding:22px;text-align:center;font-size:.75rem;opacity:.6;}
+</style></head>
+<body><header class="hero"><small>Spine · self-hosted product ad</small><h1>Matcha Ritual</h1>
+<p>Ceremonial matcha, bamboo whisk and a ceramic bowl in one box. A calm daily ritual, sourced from certified organic farms.</p>
+<div class="price">189 RON <s style="opacity:.6;font-size:1rem;font-weight:400;">220 RON</s></div>
+<a class="cta" href="https://biovicta.ro/products/ceai-matcha-eco-pulbere-100g">Shop now</a></header>
+<footer>Public ad template · hosted by Spine · @biovicta.ro</footer></body></html>`;
+}
 function workspaceOf(request, body, state) {
   const url = new URL(request.url);
   const slug = url.searchParams.get('workspace') || body.workspace || state.active;
@@ -219,10 +408,35 @@ function contentTypeFor(file) {
   return 'application/octet-stream';
 }
 
+// Customer assets use the same API contract as the local server, but bytes live
+// in the R2 bucket bound as SPINE. No per-seat cost, no egress charges.
+const ASSET_ID_RE = /^as_[a-z0-9]{8,20}$/;
+function safeAssetName(value) {
+  const base = String(value || 'asset').replace(/\\/g, '/').split('/').pop() || 'asset';
+  return base.normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9._-]/g, '_').replace(/^\.+/, '').slice(0, 80) || 'asset';
+}
+function assetKey(workspace, id, name) {
+  return `customers/${slugFile(workspace)}/assets/${id}/${safeAssetName(name)}`;
+}
+function publicAsset(a) {
+  return {
+    id: a.id, workspace: a.workspace, name: a.name, key: a.key,
+    contentType: a.contentType, size: a.size, createdAt: a.createdAt,
+    url: `/api/assets/${a.id}`
+  };
+}
+function decodeBase64(input) {
+  const binary = atob(String(input));
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
 function dashboardHtml(state, customer) {
   const apps = state.apps.filter(a => !customer || a.customer === customer || slugFile(a.brand) === customer);
   const rows = apps.length
-    ? apps.map(a => `<li><a href="/customers/${encodeURIComponent(a.file)}">${escapeHtml(a.brand)}</a> · ${escapeHtml(a.template || a.theme || 'app')}</li>`).join('')
+    ? apps.map(a => `<li><a href="${escapeHtml(a.url || '/' + a.file)}">${escapeHtml(a.brand)}</a> · ${escapeHtml(a.template || a.theme || 'app')}</li>`).join('')
     : '<li>No published apps yet.</li>';
   return `<!doctype html><html><head><meta charset="utf-8"><title>Spine customer apps</title></head><body style="font-family:Arial,sans-serif;max-width:760px;margin:40px auto;padding:0 16px;"><h1>Spine customer apps</h1><p>Workspace: ${escapeHtml(customer || state.active)}</p><ul>${rows}</ul></body></html>`;
 }
@@ -245,7 +459,8 @@ function featureToggleInput(url, body, pathId) {
 }
 
 async function toggleFeature(request, env, url, body, pathId = null) {
-  const { id, enabled } = featureToggleInput(url, body || {}, pathId);
+  const { id: rawId, enabled } = featureToggleInput(url, body || {}, pathId);
+  const id = canonicalFeatureId(rawId);
   if (typeof id !== 'string' || !FEATURE_IDS.includes(id)) {
     return json({ ok: false, error: 'unknown_feature' }, 404);
   }
@@ -263,7 +478,7 @@ async function handleApi(request, env, state, url, body) {
     return json({ ok: true, ...await getConfig(env) });
   }
   if (p.startsWith('/api/features/') && request.method === 'PUT') {
-    const id = decodeURIComponent(p.split('/')[3]);
+    const id = canonicalFeatureId(decodeURIComponent(p.split('/')[3]));
     if (!FEATURE_IDS.includes(id)) return json({ ok: false, error: 'unknown_feature' }, 404);
     if (typeof body.enabled !== 'boolean') return json({ ok: false, error: 'invalid_enabled' }, 400);
     const config = await setFeature(env, id, body.enabled);
@@ -276,6 +491,78 @@ async function handleApi(request, env, state, url, body) {
     const pathId = p.startsWith('/api/feature/') || p.startsWith('/api/features/')
       ? decodeURIComponent(p.split('/')[3]) : null;
     return toggleFeature(request, env, url, body, pathId);
+  }
+
+  // Customer assets: bytes in R2, metadata in the shared state object.
+  if (p === '/api/assets' && request.method === 'GET') {
+    const limits = await memberLimits(env, state);
+    const workspace = url.searchParams.get('workspace')
+      ? slugFile(url.searchParams.get('workspace')) : state.active;
+    const assets = (state.assets || []).filter(a => a.workspace === workspace).map(publicAsset);
+    return json({ ok: true, assets, plan: limits.plan, limit: limits.maxAssets, sizeLimit: limits.maxAssetBytes });
+  }
+  if (p === '/api/assets' && request.method === 'POST') {
+    const payload = body && typeof body === 'object' ? body : {};
+    const name = String(payload.name || 'asset');
+    const contentType = String(payload.contentType || 'application/octet-stream');
+    const encoded = String(payload.data || '');
+    if (!encoded || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded) || encoded.length % 4 === 1) {
+      return json({ ok: false, error: 'invalid_data' }, 400);
+    }
+    const bytes = decodeBase64(encoded);
+    if (!bytes.length) return json({ ok: false, error: 'empty_asset' }, 400);
+    if (!/^[a-z0-9!#$&^_.+-]+\/[a-z0-9!#$&^_.+-]+(?:;\s*charset=[a-z0-9-]+)?$/i.test(contentType)) {
+      return json({ ok: false, error: 'invalid_content_type' }, 400);
+    }
+    const limits = await memberLimits(env, state);
+    if (bytes.length > limits.maxAssetBytes) {
+      return json({ ok: false, error: 'asset_too_large', limit: limits.maxAssetBytes }, 413);
+    }
+    const workspace = payload.workspace ? slugFile(payload.workspace) : state.active;
+    if (!state.workspaces.some(w => w.slug === workspace)) {
+      return json({ ok: false, error: 'unknown_workspace' }, 400);
+    }
+    if ((state.assets || []).filter(a => a.workspace === workspace).length >= limits.maxAssets) {
+      return json({ ok: false, error: 'asset_limit', limit: limits.maxAssets }, 403);
+    }
+    const id = `as_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+    const key = assetKey(workspace, id, name);
+    await env.SPINE.put(key, bytes, { httpMetadata: { contentType } });
+    const asset = {
+      id, workspace, name: safeAssetName(name), key, contentType,
+      size: bytes.length, createdAt: new Date().toISOString()
+    };
+    state.assets.unshift(asset);
+    addEvent(state, workspace, 'brandi', `Asset uploaded · ${asset.name}`);
+    await saveState(env, state);
+    return json({ ok: true, asset: publicAsset(asset), url: `/api/assets/${id}` }, 201);
+  }
+  if (p.startsWith('/api/assets/') && request.method === 'GET') {
+    const rest = decodeURIComponent(p.slice('/api/assets/'.length));
+    const metaOnly = rest.endsWith('/meta');
+    const id = metaOnly ? rest.slice(0, -5) : rest;
+    if (!ASSET_ID_RE.test(id)) return json({ ok: false, error: 'asset_not_found' }, 404);
+    const asset = (state.assets || []).find(a => a.id === id);
+    if (!asset) return json({ ok: false, error: 'asset_not_found' }, 404);
+    if (metaOnly) return json({ ok: true, asset: publicAsset(asset) });
+    const obj = await env.SPINE.get(asset.key);
+    if (!obj) return json({ ok: false, error: 'asset_missing' }, 404);
+    const disposition = /^(?:text\/html|application\/xhtml\+xml)/i.test(asset.contentType)
+      ? { 'Content-Disposition': `attachment; filename="${asset.name.replace(/"/g, '')}"` } : {};
+    return new Response(await obj.arrayBuffer(), {
+      headers: { ...CORS, 'Content-Type': asset.contentType, 'Cache-Control': 'private, max-age=3600', ...disposition }
+    });
+  }
+  if (p.startsWith('/api/assets/') && request.method === 'DELETE') {
+    const id = decodeURIComponent(p.slice('/api/assets/'.length));
+    if (!ASSET_ID_RE.test(id)) return json({ ok: false, error: 'asset_not_found' }, 404);
+    const index = (state.assets || []).findIndex(a => a.id === id);
+    if (index < 0) return json({ ok: false, error: 'asset_not_found' }, 404);
+    const [asset] = state.assets.splice(index, 1);
+    await env.SPINE.delete(asset.key);
+    addEvent(state, asset.workspace, 'brandi', `Asset deleted · ${asset.name}`);
+    await saveState(env, state);
+    return json({ ok: true, deleted: true, id });
   }
 
   if (p === '/api/workspaces' && request.method === 'GET') {
@@ -293,37 +580,101 @@ async function handleApi(request, env, state, url, body) {
   if (p === '/api/members') {
     const action = url.searchParams.get('action') || 'me';
     const ws = state.workspaces.find(w => w.slug === state.active) || state.workspaces[0];
-    const member = { fullName: 'lvirr', email: 'lucian.virtic@gmail.com', customerName: ws.name };
+    const publicMember = () => ({
+      ...state.member, fullName: state.member.username, customerName: ws.name,
+      ...usernameRules(state.member)
+    });
+    const memberPayload = async extra => ({
+      ok: true, ...extra, member: publicMember(),
+      ...usernameRules(state.member),
+      brandCount: 1, appCount: ownedApps(state).length, ...await memberLimits(env, state)
+    });
+    if (action === 'register' && request.method === 'POST') {
+      const email = String(body.email || '').trim().toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ ok: false, error: 'invalid_email' }, 400);
+      const username = usernameFromEmail(body.username || email);
+      if (!/^[a-z0-9]{3,24}$/.test(username)) return json({ ok: false, error: 'invalid_username' }, 400);
+      state.member = { email, username, createdAt: new Date().toISOString(), usernameEditedAt: null };
+      state.active = state.workspaces[0].slug;
+      await saveState(env, state);
+      return json(await memberPayload({ demo: true }), 201);
+    }
+    if (action === 'set-username' && request.method === 'POST') {
+      if (!usernameRules(state.member).usernameEditable) return json({ ok: false, error: 'username_locked' }, 403);
+      const username = usernameFromEmail(body.username || body.email || '');
+      if (!/^[a-z0-9]{3,24}$/.test(username)) return json({ ok: false, error: 'invalid_username' }, 400);
+      if (username !== state.member.username) {
+        state.member.username = username;
+        state.member.usernameEditedAt = new Date().toISOString();
+        await saveState(env, state);
+      }
+      return json(await memberPayload({ changed: true }));
+    }
     if (action === 'upgrade' && request.method === 'POST') {
       if (!(await isEnabled(env, 'proTier'))) return json({ ok: false, error: 'feature_disabled' }, 404);
       state.memberPlan = 'pro';
       await saveState(env, state);
-      return json({ ok: true, demo: true, member, brandCount: 1, ...await memberLimits(env, state) });
+      return json(await memberPayload({ demo: true }));
     }
-    if (['me', 'login', 'register'].includes(action)) {
-      return json({ ok: true, member, brandCount: 1, ...await memberLimits(env, state) });
-    }
+    if (['me', 'login', 'register'].includes(action)) return json(await memberPayload({}));
     if (action === 'logout') return json({ ok: true });
   }
 
   if (p === '/api/apps' && request.method === 'POST') {
+    const source = String(body.md || '');
+    const owner = DEMO_MEMBER.email;
+    const editKey = String(body.slug || body.file || '');
+    const existing = editKey && state.apps.find(a =>
+      a.owner === owner && (a.file === editKey || a.mdFile === editKey));
+    if (existing) {
+      Object.assign(existing, {
+        customer: slugFile(body.customer || body.brand || existing.customer),
+        brand: String(body.brand || existing.brand),
+        template: String(body.template || existing.template || 'default'),
+        theme: String(body.theme || existing.theme || 'spine'),
+        ts: Math.floor(Date.now() / 1000), source,
+        answers: body.answers || existing.answers || {},
+        sections: Array.isArray(body.sections) ? body.sections : (existing.sections || []),
+        collections: Array.isArray(body.collections) ? body.collections : (existing.collections || [])
+      });
+      const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${escapeHtml(existing.brand)}</title></head><body><main><h1>${escapeHtml(existing.brand)}</h1><pre style="white-space:pre-wrap">${escapeHtml(source)}</pre></main></body></html>`;
+      await Promise.all([
+        env.SPINE.put(`pages/${existing.file}`, html, { httpMetadata: { contentType: 'text/html; charset=utf-8' } }),
+        env.SPINE.put(`pages/${existing.mdFile}`, html, { httpMetadata: { contentType: 'text/html; charset=utf-8' } })
+      ]);
+      addEvent(state, existing.customer, 'brandi', `App edited · ${existing.brand}`);
+      await saveState(env, state);
+      return json({
+        ok: true, edited: true, file: existing.file, mdFile: existing.mdFile,
+        backupFile: existing.backupFile, source: existing.source,
+        template: existing.template, theme: existing.theme, answers: existing.answers,
+        sections: existing.sections, collections: existing.collections,
+        url: existing.url || `/${existing.file}`,
+        backupUrl: existing.backupUrl || `/${existing.mdFile}`,
+        mdUrl: existing.backupUrl || `/${existing.mdFile}`
+      });
+    }
+    const limits = await memberLimits(env, state);
+    if (ownedApps(state).length >= limits.maxApps) {
+      return json({ ok: false, error: 'app_limit', limit: limits.maxApps }, 403);
+    }
     const customer = body.customer || body.brand || 'Brand';
     const folder = slugFile(customer);
-    const brand = slugFile(body.brand || customer);
-    const stamp = Date.now().toString(36);
-    const file = `app_${brand}_${stamp}.html`;
-    const mdFile = `app_${brand}_${stamp}.md`;
-    if (!APP_FILE_RE.test(file) || !APP_FILE_RE.test(mdFile)) {
+    const brand = String(body.brand || customer);
+    const stamp = pageStamp();
+    const file = `${state.member.username}/${pageSlug(brand)}-${stamp}`;
+    const backupFile = `${file}-backup.html`;
+    if (!APP_FILE_RE.test(file) || !APP_FILE_RE.test(backupFile)) {
       return json({ ok: false, error: 'invalid_file' }, 400);
     }
-    const source = String(body.md || '');
     const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${escapeHtml(body.brand || customer)}</title></head><body><main><h1>${escapeHtml(body.brand || customer)}</h1><pre style="white-space:pre-wrap">${escapeHtml(source)}</pre></main></body></html>`;
     await Promise.all([
-      env.SPINE.put(`customers/${file}`, html, { httpMetadata: { contentType: 'text/html; charset=utf-8' } }),
-      env.SPINE.put(`customers/${mdFile}`, source, { httpMetadata: { contentType: 'text/markdown; charset=utf-8' } })
+      env.SPINE.put(`pages/${file}`, html, { httpMetadata: { contentType: 'text/html; charset=utf-8' } }),
+      env.SPINE.put(`pages/${backupFile}`, html, { httpMetadata: { contentType: 'text/html; charset=utf-8' } })
     ]);
     const app = {
-      file, mdFile, customer: folder, brand: String(body.brand || customer),
+      file, mdFile: backupFile, backupFile, customer: folder, brand, owner,
+      username: state.member.username, url: `/${file}`, backupUrl: `/${backupFile}`,
       template: String(body.template || 'default'), theme: String(body.theme || 'spine'),
       ts: Math.floor(Date.now() / 1000), source,
       answers: body.answers || {}, sections: Array.isArray(body.sections) ? body.sections : [],
@@ -333,19 +684,21 @@ async function handleApi(request, env, state, url, body) {
     addEvent(state, folder, 'brandi', `App published · ${app.brand}`);
     await saveState(env, state);
     return json({
-      ok: true, file: app.file, mdFile: app.mdFile, source: app.source,
+      ok: true, file: app.file, mdFile: app.mdFile, backupFile: app.backupFile, source: app.source,
       template: app.template, theme: app.theme, answers: app.answers,
       sections: app.sections, collections: app.collections,
-      url: `/customers/${app.file}`, mdUrl: `/customers/${app.mdFile}`
+      url: app.url, backupUrl: app.backupUrl, mdUrl: app.backupUrl
     }, 201);
   }
 
   if (p === '/api/apps' && request.method === 'GET') {
     const list = url.searchParams.get('list');
     if (list) {
-      const customer = slugFile(url.searchParams.get('customer') || '');
+      const rawCustomer = url.searchParams.get('customer') || '';
+      const customer = rawCustomer ? slugFile(rawCustomer) : '';
+      const ownerParam = url.searchParams.get('owner');
       const apps = state.apps
-        .filter(a => !customer || slugFile(a.customer) === customer || slugFile(a.brand) === customer)
+        .filter(a => (!customer || slugFile(a.customer) === customer) && (!ownerParam || a.owner === ownerParam))
         .slice().sort((a, b) => (b.ts || 0) - (a.ts || 0))
         .map(({ source, ...rest }) => rest);
       return json({ ok: true, apps });
@@ -401,7 +754,7 @@ async function handleApi(request, env, state, url, body) {
   const ws = workspaceOf(request, body, state);
   if (!ws) return json({ ok: false, error: 'unknown_workspace' }, 400);
 
-  if (p.startsWith('/api/mail/') && !(await isEnabled(env, 'mailScraper'))) {
+  if (p.startsWith('/api/mail/') && p !== '/api/mail/inbox' && !(await isEnabled(env, 'bio-products'))) {
     return json({ ok: false, error: 'feature_disabled' }, 404);
   }
   if (p === '/api/mail/scrape' && request.method === 'POST') {
@@ -434,9 +787,34 @@ async function handleApi(request, env, state, url, body) {
       createdAt: new Date().toISOString()
     };
     state.mailTemplates.unshift(template);
-    addEvent(state, ws.slug, 'brandi', `Biovicta product template saved as-is · ${template.name}`);
+    const productUrl = productLinkFromHtml(product.html);
+    const base = productSlug(product.name);
+    let slug = base, n = 2;
+    while (state.productAds.some(a => a.slug === slug)) slug = `${base}-${n++}`;
+    const ad = {
+      slug, workspace: ws.slug, name: product.name, templateId: template.id,
+      productUrl, heroImage: body.heroImage || '', html: product.html,
+      createdAt: new Date().toISOString()
+    };
+    state.productAds.unshift(ad);
+    addEvent(state, ws.slug, 'marki', `Product ad saved · ${ad.name}`);
     await saveState(env, state);
-    return json({ ok: true, template: publicMailTemplate(template) }, 201);
+    return json({ ok: true, template: publicMailTemplate(template), ad: { slug, name: ad.name, productUrl, heroImage: ad.heroImage } }, 201);
+  }
+  if (p === '/api/mail/ads' && request.method === 'GET') {
+    const ads = state.productAds
+      .filter(a => a.workspace === ws.slug || a.workspace === '*')
+      .map(({ html, ...rest }) => ({ ...rest, hasHtml: true }));
+    return json({ ok: true, free: true, ads });
+  }
+  if (p === '/api/mail/inbox' && request.method === 'GET') {
+    if (!(await isEnabled(env, 'inbox'))) return json({ ok: false, error: 'feature_disabled' }, 404);
+    const limit = Math.max(1, Math.min(10, Number(url.searchParams.get('limit')) || 3));
+    const messages = state.mailInbox.filter(m => m.unread !== false).slice(0, limit).map(m => ({
+      id: m.id, from: String(m.from || ''), subject: String(m.subject || ''), date: String(m.date || ''),
+      preview: String(m.bodyHtml || m.body || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90)
+    }));
+    return json({ ok: true, unread: messages.length, messages });
   }
   if (p.startsWith('/api/mail/templates/') && p.endsWith('/html') && request.method === 'GET') {
     const id = decodeURIComponent(p.split('/')[4]);
@@ -531,16 +909,11 @@ async function handleApi(request, env, state, url, body) {
 
 async function handleCustomers(request, env, state, url) {
   const p = url.pathname;
-  if (p === '/customers/dashboard.html') {
-    return text(dashboardHtml(state, url.searchParams.get('customer') || ''), 200, 'text/html; charset=utf-8');
+  if (p === '/customers/dashboard.html' || /^\/[a-z0-9]+\/dashboard\.html\/?$/.test(p)) {
+    const owner = p === '/customers/dashboard.html' ? (url.searchParams.get('customer') || '') : p.split('/')[1];
+    return text(dashboardHtml(state, owner), 200, 'text/html; charset=utf-8');
   }
-  const file = decodeURIComponent(p.slice('/customers/'.length));
-  if (!file || file.includes('..') || file.includes('\\')) return json({ ok: false, error: 'invalid_file' }, 400);
-  const obj = await env.SPINE.get(`customers/${file}`);
-  if (obj) return text(await obj.text(), 200, contentTypeFor(file));
-  const app = state.apps.find(a => a.file === file || a.mdFile === file);
-  if (app) return text(app.source || '', 200, contentTypeFor(file));
-  return json({ ok: false, error: 'file_not_found' }, 404);
+  return json({ ok: false, error: 'page_not_found' }, 404);
 }
 
 export default {
@@ -551,7 +924,64 @@ export default {
       const state = await getState(env);
       const body = await bodyOf(request);
       if (url.pathname.startsWith('/api/')) return await handleApi(request, env, state, url, body);
-      if (url.pathname.startsWith('/customers/')) return await handleCustomers(request, env, state, url);
+      if (url.pathname === '/matcha-ritual' && request.method === 'GET') {
+        return text(matchaRitualPage(), 200, 'text/html; charset=utf-8');
+      }
+      if (url.pathname.startsWith('/shop/') && request.method === 'GET') {
+        const parts = url.pathname.slice('/shop/'.length).split('/').filter(Boolean).map(p => decodeURIComponent(p));
+        if (parts.length > 2 || !/^[a-z0-9_]+$/i.test(parts[0] || '')) return json({ ok: false, error: 'product_not_found' }, 404);
+        const brand = parts[0], slug = parts[1] || '';
+        // Collections live on the published app; legacy mail product ads live in
+        // productAds. Show both so "Get started" opens the saved collections.
+        const app = brandAppFor(state, brand);
+        const customer = app ? app.customer : '';
+        const ads = state.productAds.filter(a =>
+          a.workspace === brand || slugFile(a.workspace) === slugFile(brand) ||
+          (customer && a.workspace === customer) || a.workspace === '*');
+        const collections = collectionsForBrand(state, brand);
+        if (!slug) {
+          const entries = [];
+          for (const ad of ads) {
+            entries.push({
+              href: `/shop/${encodeURIComponent(brand)}/${encodeURIComponent(ad.slug)}`,
+              name: ad.name, heroImage: ad.heroImage, meta: 'Product ad →'
+            });
+          }
+          for (const c of collections) {
+            const count = Array.isArray(c.items) ? c.items.length : 0;
+            const shopHref = `/shop/${encodeURIComponent(brand)}/${encodeURIComponent(c.slug || productSlug(c.name))}`;
+            // A seeded collection with approved products should open its product
+            // grid, not the empty reference product page.
+            const href = count
+              ? shopHref
+              : (c.pageUrl && !/^\/shop\//.test(c.pageUrl) ? c.pageUrl : shopHref);
+            entries.push({
+              href, name: c.name, heroImage: c.image,
+              meta: count ? `${count} product${count === 1 ? '' : 's'} →` : 'Collection →'
+            });
+          }
+          return text(shopListPage(brand, entries), 200, 'text/html; charset=utf-8');
+        }
+        const ad = ads.find(a => a.slug === slug);
+        if (ad) return text(productAdPage(ad), 200, 'text/html; charset=utf-8');
+        const collection = collections.find(c => (c.slug || productSlug(c.name)) === slug);
+        if (collection) return text(shopCollectionPage(brand, collection), 200, 'text/html; charset=utf-8');
+        for (const c of collections) {
+          const item = (Array.isArray(c.items) ? c.items : []).find(it => (it.slug || productSlug(it.name)) === slug);
+          if (item) return text(shopProductPage(brand, item), 200, 'text/html; charset=utf-8');
+        }
+        return json({ ok: false, error: 'product_not_found' }, 404);
+      }
+      const pageMatch = url.pathname.match(/^\/([a-z0-9]+)\/([a-z0-9-]+-\d{2}-\d{2}-\d{2}-\d{4}(?:-backup\.html)?)\/?$/);
+      if (pageMatch) {
+        const key = `${pageMatch[1]}/${pageMatch[2]}`;
+        const app = (state.apps || []).find(a => a.file === key || a.mdFile === key);
+        const obj = app ? await env.SPINE.get(`pages/${key}`) : null;
+        const content = obj ? await obj.text() : (app && app.html);
+        if (!content) return json({ ok: false, error: 'page_not_found' }, 404);
+        return text(content, 200, 'text/html; charset=utf-8');
+      }
+      if (url.pathname === '/customers/dashboard.html' || /^\/[a-z0-9]+\/dashboard\.html\/?$/.test(url.pathname)) return await handleCustomers(request, env, state, url);
       return json({ ok: true, service: 'spine-backend' });
     } catch (err) {
       return json({ ok: false, error: err.message || 'internal_error' }, 500);
