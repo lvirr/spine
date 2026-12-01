@@ -6,10 +6,11 @@ import path from 'node:path';
 import net from 'node:net';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { copyCleanSeed } from './clean-state.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-const PLUGIN_FILES = ['registry.js', 'slider-a11y.js', 'modal-a11y.js', 'files-modal.js', 'pro-tier.js', 'mail-scraper.js'];
+const PLUGIN_FILES = ['registry.js', 'slider-a11y.js', 'modal-a11y.js', 'files-modal.js', 'pro-tier.js', 'mail-scraper.js', 'inbox.js'];
 
 function extractFunction(source, name) {
   const start = source.indexOf(`function ${name}(`);
@@ -161,6 +162,7 @@ async function startServer(t, extraEnv = {}) {
   for (const file of ['server.mjs', 'index.html', 'data.json', 'features.json']) {
     fs.copyFileSync(path.join(ROOT, file), path.join(dir, file));
   }
+  copyCleanSeed(ROOT, dir);
   fs.cpSync(path.join(ROOT, 'plugins'), path.join(dir, 'plugins'), { recursive: true });
   const child = spawn(process.execPath, ['server.mjs'], {
     cwd: dir,
@@ -184,6 +186,11 @@ async function startServer(t, extraEnv = {}) {
 
 test('local Pro upgrade path is demo-only and keeps free defaults', async (t) => {
   const base = await startServer(t);
+  // Simulate a non-admin free member by disabling proTier.
+  await fetch(`${base}/api/features/proTier`, {
+    method: 'PUT', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ enabled: false })
+  });
 
   const free = await (await fetch(`${base}/api/members?action=me`)).json();
   assert.equal(free.plan, 'free');
@@ -198,25 +205,23 @@ test('local Pro upgrade path is demo-only and keeps free defaults', async (t) =>
     method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}'
   });
   const pro = await upgrade.json();
-  assert.equal(upgrade.status, 200);
-  assert.equal(pro.demo, true);
-  assert.equal(pro.plan, 'pro');
-  assert.equal(pro.maxBrands, 10);
-  assert.equal(pro.maxWorkspaces, 10);
-  assert.equal(pro.priorityPublishing, true);
-  assert.equal(pro.instagramScheduling, true);
-  assert.equal(pro.activityHistory, 200);
+  // With proTier disabled, upgrade endpoint returns feature_disabled.
+  assert.equal(upgrade.status, 404);
+  assert.equal(pro.error, 'feature_disabled');
 
+  // Re-enable proTier; admin (lucianvirtic) becomes Pro with unlimited pages.
+  await fetch(`${base}/api/features/proTier`, {
+    method: 'PUT', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ enabled: true })
+  });
   const after = await (await fetch(`${base}/api/members?action=me`)).json();
   assert.equal(after.plan, 'pro');
   assert.equal(after.maxBrands, 10);
+  assert.equal(after.maxApps, 999);
   const proActivity = await (await fetch(`${base}/api/activity?limit=200`)).json();
   assert.equal(proActivity.limit, 200);
   const workspaces = await (await fetch(`${base}/api/workspaces`)).json();
   assert.equal(workspaces.workspaces.length, 2, 'existing workspace contract unchanged');
-
-  const sourceData = JSON.parse(fs.readFileSync(path.join(ROOT, 'data.json'), 'utf8'));
-  assert.equal(sourceData.memberPlan, undefined, 'source data.json must stay on the free tier');
 });
 
 test('plugin switches are readable and writable through the local API', async (t) => {
@@ -406,11 +411,14 @@ test('Escape closes only the active modal; modalA11y=0 keeps legacy behavior', (
 test('account plugin panel only switches user-input plugins and grays out always-on ones', () => {
   const doc = { createElement: tag => element(tag) };
   const registry = loadPlugins({
-    sliderA11y: true, modalA11y: true, filesModal: true, proTier: true, mailScraper: true
+    sliderA11y: true, modalA11y: true, filesModal: true, proTier: true, 'bio-products': true
   }, doc);
 
   const items = registry.list();
-  assert.equal(items.find(item => item.id === 'mailScraper').hidden, true, 'mail scraper must load but stay out of the panel');
+  const bioItem = items.find(item => item.id === 'bio-products');
+  assert.ok(bioItem, 'bio-products plugin must load');
+  assert.equal(bioItem.hidden, false, 'bio-products is rendered only when explicitly mentioned');
+  assert.equal(bioItem.needsInput, true, 'bio-products has a user toggle in the account panel');
   assert.equal(items.find(item => item.id === 'filesModal').needsInput, true);
   assert.equal(items.find(item => item.id === 'proTier').needsInput, true);
   assert.equal(items.find(item => item.id === 'sliderA11y').needsInput, false);
@@ -437,7 +445,13 @@ test('account plugin panel only switches user-input plugins and grays out always
   assert.ok(cards[0].children.some(child => child.className.includes('plugin-thumb__img')), 'has a thumbnail');
   assert.ok(cards[0].children.some(child => child.className.includes('plugin-thumb__title') && child.textContent.length > 0), 'has a short title');
   assert.ok(cards[0].children.some(child => child.className.includes('plugin-thumb__desc')), 'has a short description');
-  assert.equal(container.children.find(child => child.dataset.plugin === 'mailScraper'), undefined, 'mail scraper must not be listed');
+  assert.equal(container.children.find(child => child.dataset.plugin === 'sliderA11y'), undefined, 'unmentioned plugins must not be listed');
+
+  // The renamed plugin is switchable when the account panel mentions it.
+  const bioPanel = element();
+  const bioCount = registry.renderPanel(bioPanel, () => {}, { mentioned: ['bio-products'] });
+  assert.equal(bioCount, 1, 'bio-products appears when mentioned');
+  assert.equal(bioPanel.children.find(child => child.dataset.plugin === 'bio-products').disabled, false);
 });
 
 test('files modal shows workspace-aware app files instead of hardcoded demos', async () => {

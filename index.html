@@ -46,7 +46,7 @@
     flex-direction: column;
     align-items: center;
     text-align: center;
-    margin-bottom: 16px;
+    margin-bottom: 32px;
     position: relative;
   }
   .member-bar {
@@ -1070,16 +1070,22 @@
       <svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     </button>
     <h3 id="authTitle">Sign in to Spine</h3>
-    <p id="authSubtitle">Sign in to use Spine.moda agents.</p>
+    <p id="authSubtitle"></p>
     <div id="authRegisterFields" style="display:none;">
       <label for="authFullName">Full name</label>
       <input id="authFullName" type="text" autocomplete="name" placeholder="Your full name">
     </div>
-    <label for="authUsername">Username</label>
-    <input id="authUsername" type="text" autocomplete="username" placeholder="From your email">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <div>
+        <label for="authUsername">Username</label>
+        <input id="authUsername" type="text" autocomplete="username" placeholder="From your email">
+      </div>
+      <div>
+        <label for="authEmail">Email</label>
+        <input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com">
+      </div>
+    </div>
     <div id="authUsernameHint" class="auth-msg" style="font-size:.68rem;color:var(--muted);"></div>
-    <label for="authEmail">Email</label>
-    <input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com">
     <label for="authPassword">Password</label>
     <input id="authPassword" type="password" autocomplete="current-password" placeholder="At least 8 characters">
     <div class="auth-actions">
@@ -1087,6 +1093,7 @@
       <button type="button" class="mini" id="authUsernameSave" style="display:none;">SAVE USERNAME</button>
     </div>
     <div class="auth-switch" id="authSwitchWrap">No account? <button id="authSwitchBtn" type="button">Register</button></div>
+    <div class="auth-switch" style="margin-top:6px;">Just looking? <button id="authGuestBtn" type="button">Continue as guest</button></div>
     <div class="pro-upgrade" id="proUpgrade" style="display:none;">
       <strong>Pro · $19/month (local demo)</strong>
       <div id="proUpgradeText">Free stays at 2 brands, 2 client workspaces and 50 cross-agent events. Pro unlocks 10 brands, 10 workspaces, priority publishing + Instagram scheduling and 200-event history. Local preview only — no billing or payment.</div>
@@ -1112,7 +1119,7 @@
     </div>
     <div class="modal__body">
       <p id="filesWorkspace" style="font-size:.72rem;color:var(--muted);margin:0 0 10px;"></p>
-      <h4>Files related to this client</h4>
+      <h4>Files</h4>
       <ul class="files" id="filesList"><li><span>Loading…</span><small></small></li></ul>
       <h4>Customer assets</h4>
       <ul class="files" id="assetsList"><li><span>No assets yet for this workspace.</span><small></small></li></ul>
@@ -1369,7 +1376,24 @@ function memberLogin(member) {
   return String((member && (member.username || member.fullName)) || '').trim() || usernameFromEmail(member && member.email);
 }
 
+// Guests sign in nowhere: their template edits live only in localStorage.
+// `?guest=1` or "Continue as guest" turns this on; signing in turns it off.
+const GUEST_KEY = 'spine.guest';
+function readGuestFlag() {
+  try { if (localStorage.getItem(GUEST_KEY) === '1') return true; } catch (e) {}
+  try { if (new URLSearchParams(location.search).get('guest') === '1') return true; } catch (e) {}
+  return false;
+}
+function setGuestMode(on) {
+  try { localStorage.setItem(GUEST_KEY, on ? '1' : '0'); } catch (e) {}
+  if (on) spineMember = null;
+  memberLoaded = true;
+}
+// Before /api/members resolves, "no member yet" is not the same as a guest.
+function isGuest() { return readGuestFlag() || (memberLoaded && !spineMember); }
+
 let spineMember = null;
+let memberLoaded = false;
 const MAX_MEMBER_BRANDS = 2;
 
 // Plug-and-play flags for mergeable units. Override with window.SPINE_FEATURES
@@ -1443,11 +1467,16 @@ function spineModalKeydown(e) {
   if (e.key !== 'Tab' || !window.SPINE_PLUGINS) return;
   window.SPINE_PLUGINS.hook('modalKeydown', { modal, e, spineModalFocusables });
 }
+let _spineTabReturnedAt = 0;
+document.addEventListener('visibilitychange', () => { if (!document.hidden) _spineTabReturnedAt = Date.now(); });
+window.addEventListener('focus', () => { _spineTabReturnedAt = Date.now(); });
 function spineModalClick(e) {
   if (!e.target || typeof e.target.closest !== 'function') return;
   const modal = spineActiveModal();
   if (!modal) return;
-  const closer = e.target.closest('[data-close]') || (e.target === modal ? modal : null);
+  const isBackdrop = e.target === modal;
+  if (isBackdrop && Date.now() - _spineTabReturnedAt < 500) return;
+  const closer = e.target.closest('[data-close]') || (isBackdrop ? modal : null);
   if (closer && modal.contains(closer)) spineCloseModal(modal);
 }
 document.addEventListener('keydown', spineModalKeydown);
@@ -1532,7 +1561,7 @@ function brandiBody() {
     </div>
     <select class="brand__appselect" style="display:none;" aria-hidden="true"><option value="">LOADING PAGES…</option></select>
     <div class="brand__links">
-      <a class="brand__link" href="${escapeAttr(dash)}" target="_blank" rel="noopener">CLIENT DASHBOARD →</a>
+      <a class="brand__link" href="${escapeAttr(dash)}" target="_blank" rel="noopener">DASHBOARD →</a>
       <button type="button" class="mini" data-files>FILES &amp; THEMES</button>
     </div>
     <div class="brand__actions" style="display:flex;flex-wrap:nowrap;gap:8px;align-items:center;margin-bottom:12px;">
@@ -1631,24 +1660,7 @@ function sectionContent(key) {
 <div style="font-size:.62rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);">Quiz brief · read-only</div>
 <textarea id="chatFile" readonly aria-readonly="true" title="Quiz brief (read-only)" placeholder="Quiz brief (read-only)…" style="flex:1 1 auto;min-height:180px;height:100%;resize:vertical;">${escCard(brandState.transcript||'')}</textarea>
 </div>`,
-    marki: `<div style="border:1px solid rgba(94,231,255,.32);border-radius:10px;padding:10px;margin-bottom:10px;background:rgba(94,231,255,.05);">
-  <div style="font-size:.72rem;color:var(--neon2);font-weight:700;">ADD TO COLLECTION</div>
-  <div style="font-size:.66rem;color:var(--muted);margin:3px 0 7px;">Sync a Biovicta product URL to scrape its hero image, description, price and discount.</div>
-  <div class="row" style="gap:6px;flex-wrap:wrap;">
-    <input id="marketProductUrl" type="url" placeholder="https://biovicta.ro/products/…" style="flex:1;min-width:150px;font-size:.7rem;">
-    <button type="button" class="mini" id="marketSyncBtn" title="Sync biovicta" aria-label="Sync biovicta">🔄 SYNC BIOVICTA</button>
-  </div>
-  <div id="marketScrapeMsg" style="font-size:.68rem;color:var(--paid);margin-top:6px;"></div>
-  <div id="marketProductPreview" style="display:none;border:1px solid rgba(57,255,136,.3);border-radius:10px;padding:8px;margin-top:8px;background:rgba(57,255,136,.04);">
-    <div id="marketPreviewImage" style="height:96px;border-radius:8px;background-size:cover;background-position:center;background-color:rgba(255,255,255,.05);"></div>
-    <div id="marketPreviewBody" style="font-size:.7rem;margin:6px 0;"></div>
-    <div class="row" style="gap:6px;">
-      <button type="button" class="mini" id="marketApprove" style="border-color:var(--paid);color:var(--paid);">APPROVE</button>
-      <button type="button" class="mini" id="marketCancel">CANCEL</button>
-    </div>
-  </div>
-</div>
-<h4 style="margin:12px 0 6px;font-size:.72rem;text-transform:uppercase;letter-spacing:.9px;color:var(--neon2);">Instagram / Meta campaign</h4>
+    marki: `<h4 style="margin:12px 0 6px;font-size:.72rem;text-transform:uppercase;letter-spacing:.9px;color:var(--neon2);">Instagram / Meta campaign</h4>
 <div class="templates" id="templates"></div>
 <div class="row">
   <label>Budget/day</label>
@@ -2114,7 +2126,7 @@ function buildAgentCards() {
     const creatorBtn = el.querySelector('[data-creator]');
     if (creatorBtn) creatorBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      if (!brandState.selectedCustomer) brandState.selectedCustomer = (brandState.customers && brandState.customers[0] && brandState.customers[0].name) || 'Neon Wellness';
+      if (!brandState.selectedCustomer) brandState.selectedCustomer = (brandState.customers && brandState.customers[0] && brandState.customers[0].name) || activeWorkspaceName();
       if (!brandState.brandName) brandState.brandName = brandState.selectedCustomer;
       brandState.step = 'builder';
       openCard = -1;
@@ -2156,17 +2168,30 @@ function buildAgentCards() {
       const app = (brandState._apps || []).find(a => a.file === file) || {};
       if (app.brand) brandState.brandName = app.brand;
       const mdSlug = app.mdFile || file.replace(/\.html$/, '.md');
-      try {
-        const res = await fetch(`${apiBase()}/api/apps?slug=${encodeURIComponent(mdSlug)}`);
-        if (res.ok) {
-          const txt = await res.text();
-          brandState.transcript = txt;
-          brandState.md = txt;
-          const ta = document.getElementById('chatFile');
-          if (ta) ta.value = txt;
-          syncTranscriptToBrandi(txt);
-        }
-      } catch (err) {}
+      if (isGuest()) {
+        const local = readLocalApps().find(a => a && (a.file === file || a.mdFile === file)) || app;
+        const txt = String(local.source || local.md || '');
+        brandState.slug = local.file || file;
+        brandState.mdFile = local.mdFile || '';
+        brandState.md = txt;
+        brandState.transcript = txt;
+        const ta = document.getElementById('chatFile');
+        if (ta) ta.value = txt;
+        syncTranscriptToBrandi(txt);
+        if (Array.isArray(local.sections)) brandState.sections = JSON.parse(JSON.stringify(local.sections));
+      } else {
+        try {
+          const res = await fetch(`${apiBase()}/api/apps?slug=${encodeURIComponent(mdSlug)}`);
+          if (res.ok) {
+            const txt = await res.text();
+            brandState.transcript = txt;
+            brandState.md = txt;
+            const ta = document.getElementById('chatFile');
+            if (ta) ta.value = txt;
+            syncTranscriptToBrandi(txt);
+          }
+        } catch (err) {}
+      }
       // auto-choose template the app is themed to
       if (app.template) {
         const idx = TEMPLATES.findIndex(t => t.name === app.template);
@@ -2209,7 +2234,12 @@ function buildAgentCards() {
           if (e.target.closest('.brand__pages-edit')) {
             closePages();
             appSel.value = file;
-            bootstrapEdit(file);
+            brandState._previewTarget = file;
+            brandState.slug = file;
+            const _app = (brandState._apps || []).find(a => a.file === file);
+            if (_app && _app.brand) brandState.brandName = _app.brand;
+            if (typeof openBrandModal === 'function') openBrandModal(BRANDI_MENU.indexOf('PAGE'));
+            else if (typeof setBrandiMenu === 'function') setBrandiMenu(BRANDI_MENU.indexOf('PAGE'));
             return;
           }
           closePages();
@@ -2236,14 +2266,31 @@ function buildAgentCards() {
       const owner = (spineMember && spineMember.email) || '';
       s.innerHTML = '<option value="">loading pages…</option>';
       syncPageDropdown(s);
+      if (isGuest()) {
+        const apps = readLocalApps().slice().sort((a, b) => (b.ts || 0) - (a.ts || 0));
+        brandState._apps = apps;
+        updateBrandPreviewBtn(apps.length > 0);
+        s.innerHTML = apps.length
+          ? apps.map(a => `<option value="${escCard(a.file)}">${escCard(a.brand || a.title || 'Business Page')}</option>`).join('')
+          : '<option value="">no local pages yet</option>';
+        const preferred = brandState.slug || (apps[0] && apps[0].file) || '';
+        if (preferred && apps.some(a => a.file === preferred)) s.value = preferred;
+        syncPageDropdown(s);
+        return;
+      }
       try {
         const res = await fetch(`${publicOrigin()}/api/apps?list=1&customer=${encodeURIComponent(slug)}${owner ? `&owner=${encodeURIComponent(owner)}` : ''}`);
         const data = await res.json();
-        const apps = (data && data.apps) || [];
+        const serverApps = (data && data.apps) || [];
+        const localApps = readLocalApps().slice();
+        const byFile = new Map();
+        serverApps.forEach(a => { if (a && a.file) byFile.set(a.file, a); });
+        localApps.forEach(a => { if (a && a.file && !byFile.has(a.file)) byFile.set(a.file, a); });
+        const apps = Array.from(byFile.values()).sort((a, b) => (b.ts || 0) - (a.ts || 0));
         brandState._apps = apps;
         updateBrandPreviewBtn(false);
-  if (!apps.length) { s.innerHTML = '<option value="">no pages yet</option>'; syncPageDropdown(s); return; }
-        s.innerHTML = apps.map(a => `<option value="${escCard(a.file)}">${escCard(a.brand)} (${a.template || 'theme'})</option>`).join('');
+        if (!apps.length) { s.innerHTML = '<option value="">no pages yet</option>'; syncPageDropdown(s); return; }
+        s.innerHTML = apps.map(a => `<option value="${escCard(a.file)}">${escCard(a.brand || a.title || 'Business Page')}</option>`).join('');
         syncPageDropdown(s);
         // prefer currently selected/loaded app, else last saved, else latest
         let preferred = brandState.slug || brandState._previewTarget || '';
@@ -2263,7 +2310,12 @@ function buildAgentCards() {
           }
         }
       } catch (err) {
-        s.innerHTML = '<option value="">could not load apps</option>';
+        const apps = readLocalApps().slice().sort((a, b) => (b.ts || 0) - (a.ts || 0));
+        brandState._apps = apps;
+        updateBrandPreviewBtn(apps.length > 0);
+        s.innerHTML = apps.length
+          ? apps.map(a => `<option value="${escCard(a.file)}">${escCard(a.brand || a.title || 'Business Page')}</option>`).join('')
+          : '<option value="">could not load apps</option>';
         syncPageDropdown(s);
       }
     }
@@ -2342,6 +2394,11 @@ async function uploadAssetFile(input) {
   const file = input && input.files && input.files[0];
   if (!file) return;
   const msg = document.getElementById('assetsMsg');
+  if (isGuest()) {
+    if (msg) msg.textContent = 'Guest mode: files stay in this browser — sign in to upload assets.';
+    input.value = '';
+    return;
+  }
   try {
     const data = await new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -2486,7 +2543,7 @@ async function renderBrandiCustomerView() {
     appSel.addEventListener('change', async () => {
       const file = appSel.value; if (!file) return;
       updateBrandPreviewBtn(true);
-      const custName = brandState.selectedCustomer || brandState.brandName || 'Neon Wellness';
+      const custName = brandState.selectedCustomer || brandState.brandName || activeWorkspaceName();
       try { localStorage.setItem('brand_last_app_' + custName, file); } catch(e){}
       brandState.slug = file;
       const app = (brandState._apps || []).find(a => a.file === file);
@@ -2504,7 +2561,7 @@ async function renderBrandiCustomerView() {
 async function renderBrandiAppView() {
   try {
     brandModalBody.innerHTML = `<div class="output" style="text-align:center;">Loading app preview…</div>`;
-    const cust = brandState.selectedCustomer || brandState.brandName || 'Neon Wellness';
+    const cust = brandState.selectedCustomer || brandState.brandName || activeWorkspaceName();
     const folder = slugFile(brandState.brandName || cust);
     const slug = String(cust || '').toLowerCase().trim().replace(/\s+/g, '_');
 
@@ -2656,7 +2713,7 @@ async function renderBrandiAppView() {
         const { data } = await postBrandApp({
           slug: brandState.slug || target,
           customer: activeWorkspaceName(),
-          brand: brandState.brandName || 'Business Page',
+          brand: (brandState.brandName || '').trim() || (brandState.slug ? undefined : 'Business Page'),
           template: (TEMPLATES[brandState.curTpl] || {}).name || 'default',
           theme: brandState.spineTheme || 'spine',
           answers: brandState.quizAns,
@@ -2777,10 +2834,8 @@ function renderBrandiMenuContent(item) {
   }
 }
 
-// The client Brand is building for — every published app is tagged with it,
-// which is what the Client dashboard link lists back.
-const BRANDI_CUSTOMER = 'Neon Wellness';
-const BRANDI_CUSTOMER_KEY = 'neon-wellness';
+// The client Brand is building for comes from the signed-in member's own
+// workspace; there are no hardcoded demo customers.
 
 function publicOrigin() {
   if (/^https?:$/.test(location.protocol)) return location.origin;
@@ -2820,6 +2875,17 @@ function relTime(ts) {
   return Math.floor(secs / 86400) + 'd';
 }
 async function spineApiFetch(path, options = {}) {
+  const method = String(options.method || 'GET').toUpperCase();
+  if (isGuest() && !/^(GET|HEAD)$/.test(method)) {
+    // Scraping reads public product markup and auth is needed to leave guest
+    // mode; everything else must stay in this browser while signed out.
+    const u = new URL(path, location.origin);
+    const action = u.searchParams.get('action');
+    const authAction = u.pathname === '/api/members' && ['login', 'register', 'logout', 'set-username'].includes(action);
+    if (!authAction && u.pathname !== '/api/products/scrape') {
+      throw new Error('Guest mode is local-only — sign in to save to your account.');
+    }
+  }
   const res = await fetch(`${apiBase()}${path}`, { credentials: 'same-origin', ...options });
   const text = await res.text();
   let data = text;
@@ -2829,14 +2895,22 @@ async function spineApiFetch(path, options = {}) {
   }
   return data;
 }
-function activeWorkspaceSlug() { return spineWorkspace ? spineWorkspace.slug : 'neon_wellness'; }
-function activeWorkspaceName() { return spineWorkspace ? spineWorkspace.name : 'Neon Wellness'; }
+function activeWorkspaceSlug() {
+  if (spineWorkspace) return spineWorkspace.slug;
+  const login = spineMember ? memberLogin(spineMember) : '';
+  return login ? login + '_pages' : 'guest_local';
+}
+function activeWorkspaceName() {
+  if (spineWorkspace) return spineWorkspace.name;
+  const login = spineMember ? memberLogin(spineMember) : '';
+  return login ? login + "'s Pages" : 'My Pages';
+}
 
 function renderWorkspacePicker() {
   const wrap = document.getElementById('workspacePicker');
   const sel = document.getElementById('workspaceSelect');
   if (!wrap || !sel) return;
-  wrap.style.display = spineWorkspaces.length ? '' : 'none';
+  wrap.style.display = spineWorkspaces.length > 0 ? '' : 'none';
   sel.innerHTML = spineWorkspaces.map(w =>
     `<option value="${escapeAttr(w.slug)}">${escCard(w.name)}</option>`).join('');
   if (spineWorkspace) sel.value = spineWorkspace.slug;
@@ -2937,6 +3011,17 @@ function renderAgentCards() {
   if (typeof layoutCards === 'function') layoutCards(false);
 }
 async function initWorkspace() {
+  if (isGuest()) {
+    // A guest has no account workspace and no server-backed ledger.
+    spineWorkspace = { slug: 'guest_local', name: 'My Pages' };
+    spineWorkspaces = [spineWorkspace];
+    spineData = { bookings: [], invoices: [], drafts: [], activity: [] };
+    spineDataLoaded = false;
+    renderWorkspacePicker();
+    applySpineDataToUI();
+    refreshBrandPagesList();
+    return;
+  }
   try {
     const data = await spineApiFetch('/api/workspaces');
     spineWorkspaces = Array.isArray(data.workspaces) ? data.workspaces : [];
@@ -2948,7 +3033,7 @@ async function initWorkspace() {
     try { localStorage.setItem(SPINE_WORKSPACE_KEY, spineWorkspace.slug); } catch (e) {}
   } catch (err) {
     console.warn('workspace init failed', err);
-    spineWorkspace = { slug: 'neon_wellness', name: 'Neon Wellness' };
+    spineWorkspace = { slug: activeWorkspaceSlug(), name: activeWorkspaceName() };
     spineWorkspaces = [spineWorkspace];
   }
   renderWorkspacePicker();
@@ -2996,7 +3081,100 @@ function latestMdFileForBrand(value) {
   return `app_${slugFile(value)}.md`;
 }
 
+// ---------- Guest apps: browser-only, nothing sent to the server ----------
+const BRAND_THEME_VARS = {
+  'spine':       { primary: '#5ee7ff', accent: '#b46bff', bg: '#0b0510', text: '#ffffff', font: "'Inter',system-ui,sans-serif" },
+  'spine-v1':    { primary: '#7c5cff', accent: '#ff6ad5', bg: '#0a0614', text: '#f5f3ff', font: "'Poppins',system-ui,sans-serif" },
+  'spine-v2':    { primary: '#ff6a3d', accent: '#ffd166', bg: '#1a0a06', text: '#fff7ed', font: "'Montserrat',system-ui,sans-serif" },
+  'spine-v3':    { primary: '#10b981', accent: '#34d399', bg: '#05140f', text: '#ecfdf5', font: "'DM Sans',system-ui,sans-serif" },
+  'spine-v4':    { primary: '#0ea5e9', accent: '#22d3ee', bg: '#03121f', text: '#e0f2fe', font: "'Manrope',system-ui,sans-serif" },
+  'spine-v5':    { primary: '#a855f7', accent: '#f472b6', bg: '#12061a', text: '#faf5ff', font: "'Playfair Display',serif" },
+  'brand-store': { primary: '#6fa3d8', accent: '#c8a46a', bg: '#0f1824', text: '#f5f7fa', font: "'Inter',system-ui,sans-serif" }
+};
+const LOCAL_APPS_KEY = 'spine.localApps';
+function localAppsKey() {
+  return LOCAL_APPS_KEY + '.' + (isGuest() ? 'guest' : (memberLogin(spineMember) || 'user'));
+}
+function readLocalApps() {
+  try {
+    const raw = localStorage.getItem(localAppsKey());
+    const apps = raw ? JSON.parse(raw) : [];
+    return Array.isArray(apps) ? apps : [];
+  } catch (e) { return []; }
+}
+function writeLocalApps(apps) {
+  try { localStorage.setItem(localAppsKey(), JSON.stringify((apps || []).map(({ _url, ...a }) => a))); } catch (e) {}
+  return apps;
+}
+function buildGuestAppHtml(payload) {
+  const v = BRAND_THEME_VARS[payload.theme] || BRAND_THEME_VARS.spine;
+  const name = escCard(payload.brand || 'Business Page');
+  const sections = (Array.isArray(payload.sections) ? payload.sections : []).map(row =>
+    `<section>${(Array.isArray(row.cols) ? row.cols : []).map(col => `<div class="col">${
+      (Array.isArray(col.elements) ? col.elements : []).map(el => {
+        if (el.type === 'image') return el.src ? `<img src="${escCard(el.src)}" alt="${escCard(el.alt || '')}">` : '';
+        if (el.type === 'button') return `<a class="btn" href="#">${escCard(el.label || 'Go')}</a>`;
+        return `<h2>${escCard(el.title || '')}</h2><p>${escCard(el.text || '')}</p>`;
+      }).join('')
+    }</div>`).join('')}</section>`).join('');
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${name} app</title><style>
+    :root{--primary:${v.primary};--accent:${v.accent};--bg:${v.bg};--text:${v.text};}
+    body{font-family:${v.font};background:var(--bg);color:var(--text);margin:0;}
+    header,main,footer{max-width:960px;margin:0 auto;padding:24px;}
+    header h1{color:var(--primary);font-size:clamp(2rem,6vw,3.4rem);margin:0;}
+    header p{opacity:.7;} section{margin:0 0 24px;} .col{margin:12px 0;}
+    h2{color:var(--accent);} img{max-width:100%;border-radius:10px;}
+    .btn{display:inline-block;background:var(--primary);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:800;text-decoration:none;}
+    footer{opacity:.5;font-size:.8rem;}
+  </style></head><body><header><h1>${name}</h1><p>Local preview · template ${escCard(payload.template || 'default')}</p></header>
+  <main>${sections}</main><footer>Edited in your browser · not published to any account</footer></body></html>`;
+}
+function localAppPreviewUrl(app) {
+  if (!app) return '';
+  if (app._url) return app._url;
+  const html = String(app.html || buildGuestAppHtml(app));
+  try { app._url = URL.createObjectURL(new Blob([html], { type: 'text/html' })); }
+  catch (e) { app._url = 'data:text/html;charset=utf-8,' + encodeURIComponent(html); }
+  return app._url;
+}
+function appUrlsFromData(data, base) {
+  if (String(data.url || '').startsWith('local:')) {
+    const app = readLocalApps().find(a => a && a.file === data.file) || data;
+    const url = localAppPreviewUrl(app);
+    return { pageUrl: url, srcUrl: url };
+  }
+  const origin = /^https?:/i.test(String(data.url || '')) ? '' : (base || publicOrigin());
+  return {
+    pageUrl: /^https?:/i.test(String(data.url || '')) ? data.url : (origin + data.url),
+    srcUrl: /^https?:/i.test(String(data.mdUrl || '')) ? data.mdUrl : (origin + data.mdUrl)
+  };
+}
+function postBrandAppLocal(payload) {
+  const brand = String(payload.brand || 'Business Page');
+  const d = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  const stamp = `${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+  const file = String(payload.slug || `local/${brandFolderSlug(brand)}-${stamp}`);
+  const html = String(payload.html || buildGuestAppHtml(payload));
+  const result = {
+    ok: true, file, mdFile: `${file}-backup.html`, backupFile: `${file}-backup.html`,
+    brand, customer: activeWorkspaceSlug(), template: String(payload.template || 'default'),
+    theme: String(payload.theme || 'spine'), ts: Math.floor(Date.now() / 1000),
+    source: String(payload.md || ''), html, answers: payload.answers || {},
+    sections: Array.isArray(payload.sections) ? payload.sections : [],
+    collections: Array.isArray(payload.collections) ? payload.collections : [],
+    url: `local:${file}`, backupUrl: `local:${file}-backup`, mdUrl: `local:${file}-backup`
+  };
+  const apps = readLocalApps();
+  const idx = apps.findIndex(a => a && a.file === file);
+  if (idx >= 0) apps[idx] = { ...apps[idx], ...result };
+  else apps.unshift(result);
+  writeLocalApps(apps);
+  return Promise.resolve({ data: result, base: '' });
+}
+
 async function postBrandApp(payload) {
+  if (isGuest()) return postBrandAppLocal(payload);
   const bases = [...new Set([apiBase(), publicOrigin(), location.origin].filter(Boolean))];
   let lastErr = null;
   for (const base of bases) {
@@ -3007,16 +3185,32 @@ async function postBrandApp(payload) {
         body: JSON.stringify(payload),
       });
       const data = await res.json().catch(() => ({}));
-      if (res.ok && data && data.ok) return { data, base };
+      if (res.ok && data && data.ok) {
+        try {
+          const apps = readLocalApps();
+          const idx = apps.findIndex(a => a && a.file === data.file);
+          const cached = { ...data, _cachedAt: Date.now() };
+          if (idx >= 0) apps[idx] = { ...apps[idx], ...cached };
+          else apps.unshift(cached);
+          writeLocalApps(apps);
+        } catch (e) {}
+        return { data, base };
+      }
       const detail = data && data.detail ? `: ${data.detail}` : '';
       lastErr = new Error(((data && (data.error || data.message)) || `HTTP ${res.status} (${base}/api/apps)`) + detail);
     } catch (err) {
       lastErr = new Error(`Failed to reach ${base}/api/apps (${err && err.message ? err.message : 'network error'})`);
     }
   }
+  // Fallback: keep a local copy so work isn't lost when backend is unavailable.
+  try {
+    const local = await postBrandAppLocal(payload);
+    if (local && local.data) return local;
+  } catch (e) {}
   throw lastErr || new Error('Failed to reach /api/apps');
 }
 async function loadLatestBrandMd(name) {
+  if (isGuest()) return; // guest drafts are never reloaded from a server
   const brand = (name || brandState.brandName || brandState.selectedCustomer || '').trim();
   if (!brand) return;
   // Don't overwrite an in-progress template/theme apply with server state.
@@ -3146,15 +3340,32 @@ function brandStoreSections() {
 }
 
 function shopCollectionsKey() {
-  return 'spine.shop.collections.' + slugFile(brandState.brandName || brandState.selectedCustomer || 'brand');
+  const brand = slugFile(brandState.brandName || brandState.selectedCustomer || 'brand');
+  const owner = (!isGuest() && spineMember)
+    ? slugFile(spineMember.email || (typeof memberLogin === 'function' ? memberLogin(spineMember) : '') || 'member')
+    : 'guest';
+  return 'spine.shop.collections.' + owner + '.' + brand;
 }
 
 function shopCollectionsSaved() {
   try {
-    const raw = localStorage.getItem(shopCollectionsKey());
+    const key = shopCollectionsKey();
+    const raw = localStorage.getItem(key);
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) return parsed;
+    }
+    // Migrate legacy brand-only key to the account-scoped key.
+    const legacyKey = 'spine.shop.collections.' + slugFile(brandState.brandName || brandState.selectedCustomer || 'brand');
+    if (legacyKey !== key) {
+      const legacyRaw = localStorage.getItem(legacyKey);
+      if (legacyRaw) {
+        const parsed = JSON.parse(legacyRaw);
+        if (Array.isArray(parsed)) {
+          try { localStorage.setItem(key, JSON.stringify(parsed)); } catch (err) {}
+          return parsed;
+        }
+      }
     }
   } catch (err) {}
   return null;
@@ -3252,22 +3463,22 @@ function moneyLabel(product) {
   const cur = String((product && product.currency) || 'RON').toUpperCase();
   return (cur === 'EUR' ? '€' : cur === 'USD' ? '$' : cur + ' ') + n.toFixed(2);
 }
-// Add a synced Biovicta product to the customer's first (default) collection.
-function addScrapedProductToCollection(product) {
+// Add a synced Biovicta product to a collection (targeted or first/default).
+function addScrapedProductToCollection(product, collectionId) {
   if (!product) return null;
   const cols = shopCollectionsEnsure();
-  let first = cols[0];
-  if (!first) {
-    first = {
+  let target = (collectionId && cols.find(c => c && c.id === collectionId)) || cols[0];
+  if (!target) {
+    target = {
       id: 'col_default', name: 'My Collection', slug: 'my-collection',
       description: 'Default customer collection', image: '', price: 0, compareAt: 0,
       currency: 'RON', template: SHOP_TEMPLATE, status: 'published',
       affiliate: { enabled: false, commission: 0, url: '', code: '' },
       createdAt: Date.now(), items: []
     };
-    cols.unshift(first);
+    cols.unshift(target);
   }
-  first.items = Array.isArray(first.items) ? first.items : [];
+  target.items = Array.isArray(target.items) ? target.items : [];
   const item = {
     id: 'item_' + Date.now().toString(36), name: product.name, description: product.description || '',
     image: product.image || '', price: product.price || 0, compareAt: product.compareAt || 0,
@@ -3275,7 +3486,7 @@ function addScrapedProductToCollection(product) {
     url: product.url || '', slug: product.slug || productSlugClient(product.name),
     public: false, createdAt: Date.now()
   };
-  first.items.unshift(item);
+  target.items.unshift(item);
   shopCollectionsSave();
   onBrandDesignChange();
   return item;
@@ -3428,7 +3639,7 @@ async function persistBrandAppToServer({ quiet = true } = {}) {
   };
   if (brandState.slug) payload.slug = brandState.slug;
   try {
-    const { data } = await postBrandApp(payload);
+    const { data, base } = await postBrandApp(payload);
     if (data && data.ok) {
       brandState.freshDraft = false;
       if (data.file) brandState.slug = data.file;
@@ -3441,10 +3652,7 @@ async function persistBrandAppToServer({ quiet = true } = {}) {
       if (Array.isArray(data.collections)) {
         restoreShopCollections(data.collections);
       }
-      brandState.published = {
-        pageUrl: /^https?:/i.test(String(data.url || '')) ? data.url : (publicOrigin() + data.url),
-        srcUrl: /^https?:/i.test(String(data.mdUrl || '')) ? data.mdUrl : (publicOrigin() + data.mdUrl),
-      };
+      brandState.published = appUrlsFromData(data, base);
       if (seq === _brandDesignChangeSeq) _brandDesignDirty = false;
       return true;
     }
@@ -3624,13 +3832,19 @@ function renderBrandView() {
 function renderQuizView() {
   const Q = BRAND_QUIZ[brandState.quizIdx];
   brandModalBody.innerHTML = `
-    <div style="font-size:.7rem;color:var(--muted);margin-bottom:8px;">Question ${brandState.quizIdx + 1} of ${BRAND_QUIZ.length}</div>
+    <div id="quizTopRow" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+      <button type="button" class="mini" id="quizBackBtn">← BACK</button>
+      <div style="font-size:.7rem;color:var(--muted);">Question ${brandState.quizIdx + 1} of ${BRAND_QUIZ.length}</div>
+    </div>
     <div style="font-size:.95rem;font-weight:800;margin-bottom:12px;">${Q.q}</div>
     <div id="quizOptions" style="display:flex;flex-direction:column;gap:6px;"></div>
     <div id="quizMsg" style="font-size:.75rem;color:var(--paid);margin-top:10px;"></div>
     <div id="quizEnd" style="display:none;margin-top:14px;text-align:center;">
       <p style="margin:0 0 10px">Quiz complete — now title your page.</p>
-      <button class="btn neon" id="quizToName">Next → Page title</button>
+      <div class="row" style="justify-content:center;gap:8px;">
+        <button class="btn" type="button" id="quizEndBack">← BACK</button>
+        <button class="btn neon" id="quizToName">Next → Page title</button>
+      </div>
     </div>
   `;
   const optsEl = brandModalBody.querySelector('#quizOptions');
@@ -3649,13 +3863,28 @@ function renderQuizView() {
         if (qText) qText.style.display = 'none';
         const opts = brandModalBody.querySelector('#quizOptions');
         if (opts) opts.style.display = 'none';
-        const prog = brandModalBody.querySelector('div[style*="Question"]');
+        const prog = brandModalBody.querySelector('#quizTopRow');
         if (prog) prog.style.display = 'none';
         brandModalBody.querySelector('#quizMsg').textContent = '';
         brandModalBody.querySelector('#quizEnd').style.display = 'block';
       }
     });
     optsEl.appendChild(b);
+  });
+  brandModalBody.querySelector('#quizBackBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (brandState.quizIdx > 0) {
+      brandState.quizIdx--;
+      renderBrandView();
+    } else {
+      if (typeof spineCloseModal === 'function') spineCloseModal(brandModal);
+      else if (brandModal) { brandModal.classList.remove('open'); brandModal.setAttribute('aria-hidden', 'true'); }
+    }
+  });
+  brandModalBody.querySelector('#quizEndBack')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    brandState.quizIdx = Math.max(0, BRAND_QUIZ.length - 1);
+    renderBrandView();
   });
   brandModalBody.querySelector('#quizToName')?.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -3677,9 +3906,22 @@ function renderNameView() {
       <button class="btn neon" id="nameContinue">CONTINUE → CREATOR</button>
     </div>
   `;
+  const suggestBrandName = () => {
+    const ans = brandState.quizAns || {};
+    const biz = String(ans["What's the business about?"] || '').trim();
+    const map = {
+      'Health & Food': 'Health Food',
+      'Fashion': 'Fashion Studio',
+      'E-commerce': 'Shop Brand',
+      'AI service': 'AI Studio',
+      'Entertainment': 'Media Hub',
+      'Other': 'My Brand',
+    };
+    return (map[biz] || biz || 'My Brand').split(/\s+/).slice(0, 2).join(' ');
+  };
   const input = brandModalBody.querySelector('#brandNameInput');
-  input.value = brandState.brandName || '';
-  const go = () => {
+  input.value = brandState.brandName || suggestBrandName();
+  const go = async () => {
     const value = input.value.trim();
     if (!value) {
       brandModalBody.querySelector('#nameMsg').textContent = 'Enter an app title to continue.';
@@ -3687,17 +3929,29 @@ function renderNameView() {
       return;
     }
     brandState.brandName = value.slice(0, 40);
+    const msg = brandModalBody.querySelector('#nameMsg');
+    const btn = brandModalBody.querySelector('#nameContinue');
+    if (btn) btn.disabled = true;
+    if (msg) { msg.style.color = 'var(--muted)'; msg.textContent = 'Saving…'; }
+    try {
+      await publishBrandApp({ navigate: false, silent: true });
+      if (msg) { msg.style.color = 'var(--paid)'; msg.textContent = 'Saved.'; }
+    } catch (err) {
+      if (msg) { msg.style.color = 'var(--unpaid)'; msg.textContent = `Save failed: ${err.message}`; }
+      if (btn) btn.disabled = false;
+      return;
+    }
     brandState.step = 'landing';
     if (typeof brandModalTitle!=='undefined' && brandModalTitle) brandModalTitle.textContent = 'CREATOR';
     renderBrandView();
+    loadLatestBrandMd(brandState.brandName);
   };
-  const _goName = () => { go(); loadLatestBrandMd(brandState.brandName); };
   brandModalBody.querySelector('#nameContinue').addEventListener('click', (e) => {
     e.stopPropagation();
-    _goName();
+    go();
   });
   input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { e.preventDefault(); _goName(); }
+    if (e.key === 'Enter') { e.preventDefault(); go(); }
   });
   input.focus();
 }
@@ -3766,19 +4020,30 @@ function syncPageDropdown(s) {
   if (label) label.textContent = cur && cur.textContent ? cur.textContent : (opts[0] ? opts[0].textContent : 'NO PAGES YET');
 }
 
+function sliderTemplates() {
+  const storeIdx = TEMPLATES.findIndex(t => t && t.name === 'Brand Store');
+  const defIdx = Math.max(0, TEMPLATES.findIndex(t => t && t.name !== 'Brand Store'));
+  const out = [];
+  if (defIdx >= 0 && TEMPLATES[defIdx]) out.push({ t: { ...TEMPLATES[defIdx], name: 'Default', tag: 'tailored' }, i: defIdx });
+  if (storeIdx >= 0 && TEMPLATES[storeIdx]) out.push({ t: TEMPLATES[storeIdx], i: storeIdx });
+  return out;
+}
+
 function renderLandingView() {
   if (brandModalBody) brandModalBody.scrollTop = 0;
+  const _slider = sliderTemplates();
+  if (!_slider.some(s => s.i === brandState.curTpl)) brandState.curTpl = (_slider[0] && _slider[0].i) || 0;
   const slider = document.createElement('div');
   slider.className = 'tpl-slider';
   const track = document.createElement('div');
   track.className = 'tpl-track';
-  TEMPLATES.forEach((t, i) => {
+  _slider.forEach(({ t, i }) => {
     const d = document.createElement('div');
     const tplId = templateIdOf(t);
     d.dataset.tplId = tplId;
     d.className = 'tpl-slide' + (i === brandState.curTpl ? ' sel' : '') + (tplId === brandState.appliedTplId ? ' applied' : '');
     const src = t.img || t.href;
-    const preview = `<img src="${escapeAttr(src)}" alt="${escapeAttr(t.name)}" loading="lazy">${templateMockupHtml(t)}`;
+    const preview = `<div class="tpl-thumb"><img src="${escapeAttr(src)}" alt="${escapeAttr(t.name)}" loading="lazy"></div>`;
     d.innerHTML = `${preview}<div class="tpl-meta"><div class="name">${escapeAttr(t.name)}</div><div class="tag">${escapeAttr(t.tag)}</div></div>`;
     d.addEventListener('click', (ev) => {
       if (dragMoved) { ev.stopPropagation(); ev.preventDefault(); return; }
@@ -3789,20 +4054,8 @@ function renderLandingView() {
   });
   slider.appendChild(track);
 
-  const _tpl = (typeof TEMPLATES !== 'undefined' && TEMPLATES[brandState.curTpl]) ? TEMPLATES[brandState.curTpl] : { name: 'Neon Bloom', img: '', theme: 'spine' };
-  const _timg = _tpl.img ? escCard(_tpl.img) : (_tpl.image ? escCard(`templates/${_tpl.image}`) : '');
-  // Same mock as the thumbnails, with the member's page name in the headline box.
-  const _previewMock = templateMockupHtml(_tpl, { h1: brandState.brandName || 'Business Page' }, true);
-  const _isStore = _tpl.name === 'Brand Store';
   brandModalBody.innerHTML = `
-    <div class="landing-preview">
-      <h2 style="font-size:1rem;margin:0 0 10px;text-transform:uppercase;letter-spacing:.8px;color:var(--neon2);">Preview</h2>
-      <div class="app-preview-frame" style="background:${(_timg && !_isStore) ? `url('${_timg}') center/cover` : 'linear-gradient(135deg,#14273f,#8a7350)'}">
-        ${(_timg && !_isStore) ? `<img src="${escapeAttr(_timg)}" alt="${escCard(_tpl.name || 'Template')} preview">` : ''}
-        ${_previewMock}
-      </div>
-    </div>
-    <h4 style="margin:12px 0 8px;font-size:.72rem;text-transform:uppercase;letter-spacing:.12em;color:var(--neon2);text-align:center;">TEMPALTES</h4>
+    <h4 style="margin:0 0 12px;font-size:.72rem;text-transform:uppercase;letter-spacing:.12em;color:var(--neon2);text-align:center;">TEMPLATES</h4>
   `;
   brandModalBody.appendChild(slider);
 
@@ -3964,8 +4217,7 @@ function renderShopView() {
     </style>
     <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;">
       <div>
-        <h4 style="margin:0;font-size:.72rem;text-transform:uppercase;letter-spacing:.9px;color:var(--neon2);">${escCard(brand)}'s Store</h4>
-        <div style="font-size:1rem;font-weight:900;">${escCard(brand)}</div>
+        <h4 style="margin:0;font-size:.72rem;text-transform:uppercase;letter-spacing:.9px;color:var(--neon2);">STORE</h4>
         <div style="font-size:.74rem;color:var(--muted);">${cols.length} collection${cols.length === 1 ? '' : 's'} · digital products</div>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -3973,18 +4225,17 @@ function renderShopView() {
         <button type="button" class="mini" id="shopBackTop">← PAGE</button>
       </div>
     </div>
-    <div class="row" style="gap:6px;margin:12px 0 10px;">
-      <button type="button" class="btn ${tab === 'collections' ? 'neon' : ''}" data-shop-tab="collections">COLLECTIONS</button>
-      <button type="button" class="btn ${tab === 'list' ? 'neon' : ''}" data-shop-tab="list">SHOP</button>
-    </div>
-    ${msg ? `<div style="font-size:.76rem;color:var(--paid);margin-bottom:8px;line-height:1.4;">${escCard(msg)}</div>` : ''}
-    ${tab === 'collections' ? '' : `<p class="shop-note">${listNote}</p>`}
+    ${msg ? `<div style="font-size:.76rem;color:var(--paid);margin:10px 0 8px;line-height:1.4;">${escCard(msg)}</div>` : ''}
+    <div id="shopAddToCollectionMount" style="margin:10px 0 12px;"></div>
     ${cols.length ? cols.map(card).join('') : '<div class="output" style="text-align:center;color:var(--muted);">No collections saved yet.</div>'}
-    ${tab === 'collections' ? form : '<div class="row" style="margin-top:8px;"><button type="button" class="btn neon" id="shopNewBtn">＋ NEW COLLECTION</button></div>'}
+    ${form}
     <div class="row" style="margin-top:14px;">
       <button type="button" class="btn" id="shopBack">← BACK TO PAGE</button>
     </div>
   `;
+
+  const addMount = brandModalBody.querySelector('#shopAddToCollectionMount');
+  if (addMount && typeof createAddToCollectionPanel === 'function') addMount.appendChild(createAddToCollectionPanel());
 
   const goBack = () => {
     brandState.step = 'builder';
@@ -3993,18 +4244,6 @@ function renderShopView() {
   };
   brandModalBody.querySelector('#shopBackTop')?.addEventListener('click', goBack);
   brandModalBody.querySelector('#shopBack')?.addEventListener('click', goBack);
-  brandModalBody.querySelectorAll('[data-shop-tab]').forEach((b) => {
-    b.addEventListener('click', (e) => {
-      e.stopPropagation();
-      brandState.shopTab = b.dataset.shopTab === 'list' ? 'list' : 'collections';
-      renderShopView();
-    });
-  });
-  brandModalBody.querySelector('#shopNewBtn')?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    brandState.shopTab = 'collections';
-    renderShopView();
-  });
   brandModalBody.querySelectorAll('[data-shop-open]').forEach((b) => {
     b.addEventListener('click', (e) => { e.stopPropagation(); window.open(b.dataset.shopOpen, '_blank'); });
   });
@@ -4130,11 +4369,11 @@ function createAddToCollectionPanel() {
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
       <div>
         <div style="font-size:.72rem;color:var(--neon2);font-weight:700;">ADD TO COLLECTION</div>
-        <div style="font-size:.66rem;color:var(--muted);margin-top:2px;">Sync a Biovicta product URL to add its image, description, price and discount to the first collection.</div>
+        <div style="font-size:.66rem;color:var(--muted);margin-top:2px;">Feed Biovicta products.</div>
       </div>
-      <button type="button" class="mini" data-creator-col-toggle aria-expanded="true" aria-label="Toggle add to collection">−</button>
+      <button type="button" class="mini" data-creator-col-toggle aria-expanded="false" aria-label="Toggle add to collection">＋</button>
     </div>
-    <div data-creator-col-body style="margin-top:8px;">
+    <div data-creator-col-body style="margin-top:8px;" hidden>
       <div class="row" style="gap:6px;flex-wrap:wrap;">
         <input id="creatorProductUrl" type="url" placeholder="https://biovicta.ro/products/…" style="flex:1;min-width:150px;font-size:.7rem;">
         <button type="button" class="mini" id="creatorSyncBtn" title="Sync biovicta" aria-label="Sync biovicta">🔄 SYNC BIOVICTA</button>
@@ -4184,7 +4423,7 @@ function createAddToCollectionPanel() {
         <div>${moneyLabel(scraped)}${scraped.discount ? ' · <span style="color:var(--unpaid)">5% reducere pentru prima comanda</span>' : ''}</div>`;
       if (preview) preview.style.display = '';
       if (viewBtn) viewBtn.style.display = 'none';
-      setMsg('Preview ready — approve to add it to the first collection.');
+      setMsg('Preview ready — approve to add it to the collection.');
     } catch (err) {
       scraped = null;
       if (preview) preview.style.display = 'none';
@@ -4199,11 +4438,14 @@ function createAddToCollectionPanel() {
   wrap.querySelector('#creatorApprove')?.addEventListener('click', (e) => {
     e.stopPropagation();
     if (!scraped) return;
-    window.SPINE_SHOP?.addScrapedProduct(scraped);
+    const targetColId = brandState._shopAddTargetCollectionId || '';
+    const targetCol = (shopCollectionsEnsure() || []).find(c => c && c.id === targetColId);
+    window.SPINE_SHOP?.addScrapedProduct(scraped, targetColId);
     if (preview) preview.style.display = 'none';
     if (viewBtn) viewBtn.style.display = '';
-    setMsg(`“${scraped.name}” added to the first collection.`);
+    setMsg(`“${scraped.name}” added to ${targetCol ? '“' + targetCol.name + '”' : 'the collection'}.`);
     scraped = null;
+    if (typeof renderShopView === 'function') renderShopView();
   });
   viewBtn?.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -4376,12 +4618,26 @@ function renderSpineBuilder() {
       b.className = 'btn neon';
       b.textContent = el.label || 'Button';
       b.style.cssText = 'margin-top:4px;';
+      const handleButtonEditKeydown = (e) => {
+        if (!b.isContentEditable) return;
+        if (e.key === ' ' || e.key === 'Spacebar') {
+          e.preventDefault();
+          e.stopPropagation();
+          document.execCommand('insertText', false, ' ');
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          e.stopPropagation();
+          b.blur();
+        }
+      };
       if (action === 'shop' || action === 'collections') {
         b.contentEditable = 'false';
         b.dataset.action = action;
         b.title = action === 'shop' ? 'Open shopping collections' : 'Open shopping list';
+        b.addEventListener('keydown', handleButtonEditKeydown);
         b.addEventListener('click', (e) => {
           e.stopPropagation();
+          if (b.isContentEditable) return;
           openShopScreen(action);
         });
         b.addEventListener('blur', () => { el.label = b.textContent; b.contentEditable = 'false'; });
@@ -4405,6 +4661,7 @@ function renderSpineBuilder() {
         wrap.appendChild(rename);
       } else {
         b.contentEditable = 'true';
+        b.addEventListener('keydown', handleButtonEditKeydown);
         b.addEventListener('blur', () => { el.label = b.textContent; });
         b.addEventListener('click', (e) => e.stopPropagation());
         wrap.appendChild(b);
@@ -4423,9 +4680,10 @@ function renderSpineBuilder() {
       wrap.appendChild(t);
       wrap.appendChild(p);
     }
-    // click-to-edit: focus first editable
+    // click-to-edit: focus first editable when clicking non-editable chrome
     wrap.addEventListener('click', (e) => {
       if (e.target.tagName === 'BUTTON' || e.target.tagName === 'IMG') return;
+      if (e.target.closest && e.target.closest('[contenteditable="true"]')) return;
       const ed = wrap.querySelector('[contenteditable="true"]');
       if (ed) ed.focus();
     });
@@ -4629,13 +4887,15 @@ function renderSpineBuilder() {
   const track = document.createElement('div');
   track.className = 'tpl-track';
   let dragMoved = false;
-  TEMPLATES.forEach((t, i) => {
+  const _tplSlider = sliderTemplates();
+  if (!_tplSlider.some(s => s.i === brandState.curTpl)) brandState.curTpl = (_tplSlider[0] && _tplSlider[0].i) || 0;
+  _tplSlider.forEach(({ t, i }) => {
     const d = document.createElement('div');
     const tplId = templateIdOf(t);
     d.dataset.tplId = tplId;
     d.className = 'tpl-slide' + (i === brandState.curTpl ? ' sel' : '') + (tplId === brandState.appliedTplId ? ' applied' : '');
     const src = t.img || t.href;
-    const preview = `<img src="${escapeAttr(src)}" alt="${escapeAttr(t.name)}" loading="lazy">${templateMockupHtml(t)}`;
+    const preview = `<div class="tpl-thumb"><img src="${escapeAttr(src)}" alt="${escapeAttr(t.name)}" loading="lazy"></div>`;
     d.innerHTML = `${preview}<div class="tpl-meta"><div class="name">${escapeAttr(t.name)}</div><div class="tag">${escapeAttr(t.tag)}</div></div>`;
     d.addEventListener('click', (ev) => {
       if (dragMoved) { ev.stopPropagation(); ev.preventDefault(); return; }
@@ -4669,7 +4929,6 @@ function renderSpineBuilder() {
   applyRow.appendChild(applyTemplateBtn);
   tplSection.appendChild(applyRow);
   brandModalBody.appendChild(tplSection);
-  brandModalBody.appendChild(createAddToCollectionPanel());
   brandModalBody.appendChild(canvas);
 
   function stepPx() { return slider.clientWidth * 0.55; }
@@ -4753,12 +5012,12 @@ function renderSpineBuilder() {
         btn.replaceWith(a);
       });
       const featuresHtml = exportCanvas.innerHTML.replace(/border(?!-radius)[^:"]*:[^;"]*;?/g,'').replace(/outline[^:"]*:[^;"]*;?/g,'');
-      const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escCard(brandState.brandName||'Business Page')} app</title><style>:root{--primary:${v.primary};--accent:${v.accent};--bg:${v.bg};--text:${v.text};}body{font-family:${v.font};background:var(--bg);color:var(--text);margin:0;}header.site{background:var(--bg);}nav{position:absolute;right:16px;top:16px;z-index:3;display:flex;flex-direction:column;align-items:flex-end;gap:6px;}nav .menu-btn{font-size:1.2rem;padding:4px 12px;border:1px solid color-mix(in srgb,var(--primary) 30%,transparent);background:rgba(5,1,13,.65);color:var(--text);border-radius:8px;cursor:pointer;}nav .menu-list{display:none;flex-direction:column;gap:6px;min-width:150px;padding:6px;border-radius:8px;background:rgba(5,1,13,.94);}nav .menu-list.open{display:flex;}nav .menu-list a{color:var(--text);text-decoration:none;padding:8px 12px;border-radius:8px;background:color-mix(in srgb,var(--text) 6%,transparent);font-weight:600;}nav .menu-list a:hover{color:var(--primary);}section{max-width:960px;margin:0 auto 24px;padding:0 24px;}h1{color:var(--primary);} .el,.el-card{background:transparent;border:none;outline:none;border-radius:0;padding:0;margin:12px 0;box-shadow:none;}.grid{display:block;}.el-row{display:flex;gap:10px;flex-wrap:wrap;width:100%;}.el-col{display:block;flex:1 1 auto;min-width:0;}img{max-width:100%;border-radius:8px;}button,.btn{background:var(--primary);color:var(--bg);border:none;border-radius:999px;padding:10px 18px;font-weight:800;cursor:pointer;}button.neon,.btn.neon{box-shadow:0 0 16px color-mix(in srgb,var(--primary) 45%,transparent);} .hero{position:relative;min-height:320px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:linear-gradient(135deg,var(--primary),var(--accent));}.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.35;}.hero h1{position:relative;z-index:1;font-size:clamp(2.2rem,7vw,4rem);font-weight:900;color:#fff;text-shadow:0 4px 18px rgba(0,0,0,.7);margin:0;letter-spacing:-.03em;text-align:center;padding:0 16px;}.hero p{opacity:.85;position:relative;z-index:1;}</style></head><body><header class="site"><div class="hero"><img src="https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=1200&q=60" alt="header"><nav><button class="menu-btn" aria-label="Menu" onclick="document.querySelector('.menu-list').classList.toggle('open')">☰</button><div class="menu-list"><a href="#">Home</a><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#contact">Contact</a></div></nav><h1>${escCard(brandState.brandName||'Business Page')}</h1><p>Landing page generated by Brand · theme: ${escCard(tpl?tpl.name:'Spine')}</p></div></header><section id="features">${featuresHtml}</section><footer style="text-align:center;padding:30px;opacity:.5;font-size:.8rem;">© ${escCard(brandState.brandName||'Business Page')} · Built by Spine</footer></body></html>`;
+      const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escCard(brandState.brandName||'Business Page')}</title><style>:root{--primary:${v.primary};--accent:${v.accent};--bg:${v.bg};--text:${v.text};}body{font-family:${v.font};background:var(--bg);color:var(--text);margin:0;}header.site{background:var(--bg);}nav{position:absolute;right:16px;top:16px;z-index:3;display:flex;flex-direction:column;align-items:flex-end;gap:6px;}nav .menu-btn{font-size:1.2rem;padding:4px 12px;border:1px solid color-mix(in srgb,var(--primary) 30%,transparent);background:rgba(5,1,13,.65);color:var(--text);border-radius:8px;cursor:pointer;}nav .menu-list{display:none;flex-direction:column;gap:6px;min-width:150px;padding:6px;border-radius:8px;background:rgba(5,1,13,.94);}nav .menu-list.open{display:flex;}nav .menu-list a{color:var(--text);text-decoration:none;padding:8px 12px;border-radius:8px;background:color-mix(in srgb,var(--text) 6%,transparent);font-weight:600;}nav .menu-list a:hover{color:var(--primary);}section{max-width:960px;margin:0 auto 24px;padding:0 24px;}h1{color:var(--primary);} .el,.el-card{background:transparent;border:none;outline:none;border-radius:0;padding:0;margin:12px 0;box-shadow:none;}.grid{display:block;}.el-row{display:flex;gap:10px;flex-wrap:wrap;width:100%;}.el-col{display:block;flex:1 1 auto;min-width:0;}img{max-width:100%;border-radius:8px;}button,.btn{background:var(--primary);color:var(--bg);border:none;border-radius:999px;padding:10px 18px;font-weight:800;cursor:pointer;}button.neon,.btn.neon{box-shadow:0 0 16px color-mix(in srgb,var(--primary) 45%,transparent);} .hero{position:relative;min-height:320px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:linear-gradient(135deg,var(--primary),var(--accent));}.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.35;}.hero h1{position:relative;z-index:1;font-size:clamp(2.2rem,7vw,4rem);font-weight:900;color:#fff;text-shadow:0 4px 18px rgba(0,0,0,.7);margin:0;letter-spacing:-.03em;text-align:center;padding:0 16px;}.hero p{opacity:.85;position:relative;z-index:1;}</style></head><body><header class="site"><div class="hero"><img src="https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=1200&q=60" alt="header"><nav><button class="menu-btn" aria-label="Menu" onclick="document.querySelector('.menu-list').classList.toggle('open')">☰</button><div class="menu-list"><a href="#">Home</a><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#contact">Contact</a></div></nav><h1>${escCard(brandState.brandName||'Business Page')}</h1><p>Landing page generated by Brand · theme: ${escCard(tpl?tpl.name:'Spine')}</p></div></header><section id="features">${featuresHtml}</section><footer style="text-align:center;padding:30px;opacity:.5;font-size:.8rem;">© ${escCard(brandState.brandName||'Business Page')} · Built by Spine</footer></body></html>`;
       onBrandDesignChange();
       const mdToSave = brandState.md || buildLatestAppMd();
       const payload = {
         customer: activeWorkspaceName(),
-        brand: brandState.brandName || 'Business Page',
+        brand: (brandState.brandName || '').trim() || (brandState.slug ? undefined : 'Business Page'),
         template: (appliedTemplate() || {}).name || 'default',
         theme: brandState.spineTheme || 'spine',
         answers: brandState.quizAns,
@@ -4782,11 +5041,7 @@ function renderSpineBuilder() {
       _brandDesignDirty = false;
       brandState.freshDraft = false;
       await refreshBrandPagesList();
-      const origin = /^https?:/i.test(String(data.url || '')) ? '' : (base || publicOrigin());
-      brandState.published = {
-        pageUrl: /^https?:/i.test(String(data.url || '')) ? data.url : (origin + data.url),
-        srcUrl: /^https?:/i.test(String(data.mdUrl || '')) ? data.mdUrl : (origin + data.mdUrl),
-      };
+      brandState.published = appUrlsFromData(data, base);
       try {
         const cust = brandState.selectedCustomer || brandState.brandName;
         localStorage.setItem('brand_last_' + cust, brandState.brandName);
@@ -4794,8 +5049,8 @@ function renderSpineBuilder() {
       } catch (err) {}
       runBrandItAfterSave();
       saveMsg.style.color = 'var(--paid)';
-      const viewUrl = /^https?:/i.test(String(data.url || '')) ? data.url : (origin + data.url);
-      const viewOpenUrl = `${viewUrl}${viewUrl.includes('?') ? '&' : '?'}v=${Date.now()}`;
+      const viewUrl = brandState.published.pageUrl;
+      const viewOpenUrl = /^(blob:|data:)/i.test(viewUrl) ? viewUrl : `${viewUrl}${viewUrl.includes('?') ? '&' : '?'}v=${Date.now()}`;
       saveMsg.innerHTML = `SAVED ✓ ${escCard(data.file)} <button type="button" class="mini" id="pcPreviewBtn" style="margin-left:6px;">VIEW</button>`;
       const pbtn = saveMsg.querySelector('#pcPreviewBtn');
       if (pbtn) pbtn.addEventListener('click', (ev)=>{ ev.stopPropagation(); window.open(viewOpenUrl, '_blank'); });
@@ -4818,13 +5073,25 @@ function renderSpineBuilder() {
   actionRow.appendChild(saveMsg);
   brandModalBody.appendChild(actionRow);
 
+  // Show View button whenever the page has been saved at least once.
+  if (brandState.slug || (brandState.published && brandState.published.pageUrl)) {
+    const viewUrl = (brandState.published && brandState.published.pageUrl)
+      || pageUrlFor({ file: brandState.slug, url: '/' + String(brandState.slug).replace(/^\//, '') });
+    if (viewUrl) {
+      const viewOpenUrl = /^(blob:|data:)/i.test(viewUrl) ? viewUrl : `${viewUrl}${viewUrl.includes('?') ? '&' : '?'}v=${Date.now()}`;
+      saveMsg.innerHTML = `<button type="button" class="mini" id="pcPreviewBtn" style="margin-left:6px;">VIEW</button>`;
+      const pbtn = saveMsg.querySelector('#pcPreviewBtn');
+      if (pbtn) pbtn.addEventListener('click', (ev) => { ev.stopPropagation(); window.open(viewOpenUrl, '_blank'); });
+    }
+  }
+
   renderSections();
   if (brandModalBody) brandModalBody.scrollTop = 0;
 }
 
 function renderEditView() {
   const tplName = TEMPLATES[brandState.curTpl] ? TEMPLATES[brandState.curTpl].name : 'Template';
-  const brandName = brandState.brandName || 'Business Page';
+  const brandName = (brandState.brandName || '').trim() || (brandState.slug ? '' : 'Business Page');
   const file = brandState.slug || appHtmlPathForBrand(brandName);
   const mdFile = brandState.mdFile || '';
   let conversation = '';
@@ -4845,8 +5112,10 @@ function renderEditView() {
     <div class="output" id="editConv" style="white-space:pre-wrap;max-height:none;overflow:visible;">${escapeHtml(conversation)}</div>
     <h4 style="margin:14px 0 6px;font-size:.72rem;text-transform:uppercase;letter-spacing:.9px;color:var(--neon2);">Source · <span id="editFile">${escapeHtml(mdFile)}</span></h4>
     <textarea id="editMd" style="overflow:hidden;resize:vertical;max-height:none;" placeholder="Save &amp; publish to create ${escapeAttr(mdFile)}"></textarea>
-    <div class="row" style="margin-top:12px;">
+    <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap;">
+      <button class="btn" id="editDraftSaveBtn">SAVE</button>
       <button class="btn neon" id="editSaveBtn">SAVE &amp; PUBLISH</button>
+      <button class="btn" id="editViewBtn">VIEW</button>
       <button class="btn" id="editCloseBtn">CLOSE</button>
     </div>
     <div id="publishMsg" style="font-size:.78rem;margin-top:10px;line-height:1.55;"></div>
@@ -4862,9 +5131,21 @@ function renderEditView() {
   syncTranscriptToBrandi((_editMd && _editMd.value) || buildLatestAppMd());
   if (brandState.published) showPublished(brandState.published);
 
+  brandModalBody.querySelector('#editDraftSaveBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    publishBrandApp({ navigate: false });
+  });
   brandModalBody.querySelector('#editSaveBtn').addEventListener('click', (e) => {
     e.stopPropagation();
     publishBrandApp();
+  });
+  brandModalBody.querySelector('#editViewBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const pageUrl = (brandState.published && brandState.published.pageUrl)
+      || (brandState.slug ? pageUrlFor({ file: brandState.slug, url: '/' + String(brandState.slug).replace(/^\//, '') }) : '');
+    if (pageUrl) { window.open(pageUrl, '_blank'); return; }
+    const msg = brandModalBody.querySelector('#publishMsg');
+    if (msg) { msg.style.color = 'var(--unpaid)'; msg.textContent = 'Publish the page first to view it.'; }
   });
   const _bb = brandModalBody.querySelector('#brandBtn');
   if (_bb) _bb.addEventListener('click', (e) => {
@@ -4884,24 +5165,32 @@ function renderEditView() {
 function showPublished({ pageUrl, srcUrl }) {
   const msg = brandModalBody.querySelector('#publishMsg');
   if (!msg) return;
+  const local = /^(blob:|data:)/i.test(String(pageUrl || ''));
   msg.style.color = 'var(--paid)';
+  const viewOpenUrl = local ? String(pageUrl || '') : `${pageUrl}${String(pageUrl || '').includes('?') ? '&' : '?'}v=${Date.now()}`;
   msg.innerHTML = `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-    <span style="color:var(--paid);font-weight:700;">✓ PUBLISHED</span>
+    <span style="color:var(--paid);font-weight:700;">${local ? '✓ SAVED LOCALLY' : '✓ PUBLISHED'}</span>
+    ${pageUrl ? `<button type="button" class="mini" id="localPreviewBtn">${local ? 'VIEW LOCAL APP' : 'VIEW'}</button>` : ''}
+    ${local ? '<span style="font-size:.7rem;color:var(--muted);">Only in this browser · nothing uploaded</span>' : ''}
   </div>`;
+  msg.querySelector('#localPreviewBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    window.open(viewOpenUrl, '_blank');
+  });
 }
 
 // Save & publish → POST /api/apps, then open the [brand_name]_app.md file the
 // customer app was written to.
-async function publishBrandApp() {
+async function publishBrandApp(opts = {}) {
   const msg = brandModalBody.querySelector('#publishMsg');
   const btn = brandModalBody.querySelector('#editSaveBtn');
   const mdEl = brandModalBody.querySelector('#editMd');
-  const brandName = brandState.brandName || 'Business Page';
+  const brandName = (brandState.brandName || '').trim() || (brandState.slug ? '' : 'Business Page');
   const source = mdEl && mdEl.value.trim() ? mdEl.value : undefined;
+  const silent = !!opts.silent;
 
-  btn.disabled = true;
-  msg.style.color = 'var(--muted)';
-  msg.textContent = 'Publishing…';
+  if (btn) btn.disabled = true;
+  if (msg) { msg.style.color = 'var(--muted)'; msg.textContent = 'Publishing…'; }
 
   try {
     // ensure md reflects latest template/theme and edited conversation
@@ -4917,7 +5206,8 @@ async function publishBrandApp() {
       sections: brandState.sections || [],
       collections: shopCollectionsEnsure(),
     };
-    if (brandState.slug) payload.slug = brandState.slug;
+    const existingSlug = brandState.slug || brandState.mdFile || brandState._previewTarget || '';
+    if (existingSlug) payload.slug = existingSlug;
     const { data, base } = await postBrandApp(payload);
 
     brandState.slug = data.file;
@@ -4946,11 +5236,7 @@ async function publishBrandApp() {
     // reload latest saved .md (project updates/conversation) into Brand transcript box
     syncTranscriptToBrandi(data.source, { updateEditor: true });
 
-    const origin = /^https?:/i.test(String(data.url || '')) ? '' : (base || publicOrigin());
-    brandState.published = {
-      pageUrl: /^https?:/i.test(String(data.url || '')) ? data.url : (origin + data.url),
-      srcUrl: /^https?:/i.test(String(data.mdUrl || '')) ? data.mdUrl : (origin + data.mdUrl),
-    };
+    brandState.published = appUrlsFromData(data, base);
     try {
       const cust = brandState.selectedCustomer || brandState.brandName;
       localStorage.setItem('brand_last_' + cust, brandName);
@@ -4959,31 +5245,38 @@ async function publishBrandApp() {
     brandState.freshDraft = false;
     await refreshBrandPagesList();
 
-    // open the Page editor for the current app (last used theme), instead of opening .md in new tab
-    brandState.step = 'edit';
-    if (typeof brandModalTitle!=='undefined' && brandModalTitle) brandModalTitle.textContent = (data.file || 'EDIT PAGE');
-    renderBrandView();
-    spineOpenModal(brandModal);
-    // ensure published links/status visible in editor
-    showPublished(brandState.published);
-    const fileLabel = brandModalBody.querySelector('#editFile');
-    if (fileLabel) fileLabel.textContent = data.mdFile;
-    const srcPreviewBtn = brandModalBody.querySelector('#appSourcePreviewBtn');
-    if (srcPreviewBtn) srcPreviewBtn.title = `Source · ${data.mdFile}`;
-    const restoreBtn = brandModalBody.querySelector('#appRestoreBtn');
-    if (restoreBtn) restoreBtn.title = `Restore from backup · ${data.mdFile}`;
     runBrandItAfterSave();
+    if (opts.navigate !== false) {
+      // open the Page editor for the current app (last used theme), instead of opening .md in new tab
+      brandState.step = 'edit';
+      if (typeof brandModalTitle!=='undefined' && brandModalTitle) brandModalTitle.textContent = (data.file || 'EDIT PAGE');
+      renderBrandView();
+      spineOpenModal(brandModal);
+      // ensure published links/status visible in editor
+      showPublished(brandState.published);
+      const fileLabel = brandModalBody.querySelector('#editFile');
+      if (fileLabel) fileLabel.textContent = data.mdFile;
+      const srcPreviewBtn = brandModalBody.querySelector('#appSourcePreviewBtn');
+      if (srcPreviewBtn) srcPreviewBtn.title = `Source · ${data.mdFile}`;
+      const restoreBtn = brandModalBody.querySelector('#appRestoreBtn');
+      if (restoreBtn) restoreBtn.title = `Restore from backup · ${data.mdFile}`;
+    }
   } catch (err) {
-    msg.style.color = 'var(--unpaid)';
-    msg.textContent = `Publish failed: ${err.message}`;
+    if (msg) { msg.style.color = 'var(--unpaid)'; msg.textContent = `Publish failed: ${err.message}`; }
+    if (silent) throw err;
   } finally {
-    btn.disabled = false;
+    if (btn) btn.disabled = false;
   }
 }
 
 // Helper for a published customer app: load its markdown source + metadata
 // so the editor can open prefilled for [brand_name]_app.html.
 async function getEditor(file) {
+  if (isGuest()) {
+    const local = readLocalApps().find(a => a && (a.file === file || a.mdFile === file));
+    if (!local) throw new Error('local_app_not_found');
+    return { ...local, ok: true };
+  }
   const res = await fetch(`${apiBase()}/api/apps?slug=${encodeURIComponent(file)}&meta=1`);
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data.ok) throw new Error(data.error || `http_${res.status}`);
@@ -5368,7 +5661,7 @@ function openAuthModal(mode = 'login', focusPlugin) {
   const isAccount = mode === 'account' && spineMember;
   if (isAccount) {
     if (title) title.textContent = 'Your account';
-    if (subtitle) subtitle.textContent = `${spineMember.fullName} · ${spineMember.email} · ${spineMember.appCount || 0}/${spineMember.maxApps || 1} Pages${spineMember.plan === 'pro' ? ' PRO' : ''}`;
+    if (subtitle) { subtitle.style.display = ''; subtitle.textContent = `${spineMember.fullName} · ${spineMember.email} · ${spineMember.appCount || 0}/${spineMember.maxApps || 1} Pages${spineMember.plan === 'pro' ? ' PRO' : ''}`; }
     [reg, emailEl, pwd, emailLabel, pwdLabel, submit, sw].forEach(el => { if (el) el.style.display = 'none'; });
     if (userEl) {
       userEl.value = spineMember.username || memberLogin(spineMember);
@@ -5397,7 +5690,7 @@ function openAuthModal(mode = 'login', focusPlugin) {
     }
   } else {
     if (title) title.textContent = isReg ? 'Create your Spine account' : 'Sign in to Spine';
-    if (subtitle) subtitle.textContent = isReg ? 'Register to use Spine.moda agents. Brand will create your customer profile (max 2 brands).' : 'Sign in to use Spine.moda agents.';
+    if (subtitle) { subtitle.textContent = ''; subtitle.style.display = 'none'; }
     if (reg) reg.style.display = isReg ? '' : 'none';
     [userEl, userHint].forEach(el => { if (el) el.style.display = isReg ? '' : 'none'; });
     if (userEl) {
@@ -5467,12 +5760,19 @@ function applyAutoAdmin() {
     spineMember.maxWorkspaces = proDemo ? 10 : 2;
     spineMember.priorityPublishing = proDemo; spineMember.instagramScheduling = proDemo;
     spineMember.activityHistory = proDemo ? 200 : 50;
-    spineMember.maxApps = (adminDemo && proDemo) ? 999 : (proDemo ? 10 : 1);
+    spineMember.maxApps = proDemo ? 10 : 1;
     spineMember.appCount = 0;
     if (brandState && !brandState.selectedCustomer) brandState.selectedCustomer = spineMember.customerName || spineMember.fullName;
   }
 }
 async function refreshMember() {
+  if (readGuestFlag()) {
+    spineMember = null;
+    memberLoaded = true;
+    updateMemberUI();
+    refreshBrandPagesList();
+    return;
+  }
   try {
     const data = await spineApiRead('/api/members?action=me');
     spineMember = normalizeMember(data && data.member ? data.member : null);
@@ -5501,7 +5801,9 @@ async function refreshMember() {
     // Auto-fill operator token for local development only
     setAdminToken(LOCAL_ADMIN_TOKEN);
   }
+  memberLoaded = true;
   updateMemberUI();
+  refreshBrandPagesList();
 }
 async function submitAuth() {
   const msg = document.getElementById('authMsg');
@@ -5539,6 +5841,7 @@ async function submitAuth() {
         : (data.error || 'Authentication failed.');
       throw new Error(err);
     }
+    setGuestMode(false);
     spineMember = normalizeMember(data.member || null);
     if (spineMember) {
       spineMember.brandCount = data.brandCount;
@@ -5556,6 +5859,8 @@ async function submitAuth() {
       brandState.selectedCustomer = spineMember.customerName || spineMember.fullName;
     }
     updateMemberUI();
+    await initWorkspace();
+    renderAgentCards();
     if (msg) { msg.style.color = 'var(--paid)'; msg.textContent = 'Signed in.'; }
     setTimeout(() => { closeAuthModal(); }, 500);
   } catch (err) {
@@ -5598,12 +5903,21 @@ document.getElementById('authUsernameSave')?.addEventListener('click', async () 
 });
 document.getElementById('memberAuthBtn')?.addEventListener('click', () => { openAuthModal(spineMember ? 'account' : 'login'); });
 document.getElementById('memberLogoutBtn')?.addEventListener('click', async () => {
-  try { await fetch(`${apiBase()}/api/members?action=logout`, { method: 'POST', credentials: 'same-origin' }); } catch {}
-  spineMember = null;
+  if (!isGuest()) {
+    try { await fetch(`${apiBase()}/api/members?action=logout`, { method: 'POST', credentials: 'same-origin' }); } catch {}
+  }
+  setGuestMode(true);
   updateMemberUI();
 });
 document.getElementById('authCloseBtn')?.addEventListener('click', closeAuthModal);
 document.getElementById('authSubmitBtn')?.addEventListener('click', submitAuth);
+document.getElementById('authGuestBtn')?.addEventListener('click', () => {
+  setGuestMode(true);
+  closeAuthModal();
+  updateMemberUI();
+  initWorkspace();
+  renderAgentCards();
+});
 // Prototype-only upgrade: flips a local flag, no payment or upstream account change.
 document.getElementById('proUpgradeBtn')?.addEventListener('click', async (e) => {
   const msg = document.getElementById('authMsg');

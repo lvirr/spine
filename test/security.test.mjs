@@ -6,6 +6,7 @@ import path from 'node:path';
 import net from 'node:net';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { copyCleanSeed } from './clean-state.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
@@ -42,7 +43,8 @@ test('HTML escapers encode attribute-breaking characters', () => {
 });
 
 test('dynamic URL and filename interpolation uses escaped attributes', () => {
-  assert.ok(html.includes('<iframe src="${escapeAttr(previewUrl)}"'));
+  assert.ok(html.includes('id="appSourcePreviewBtn" title="Source · ${escCard(mdFile)}"'));
+  assert.ok(html.includes('id="appRestoreBtn" title="Restore from backup · ${escCard(mdFile)}"'));
   assert.ok(html.includes('<span id="editFile">${escapeHtml(mdFile)}</span>'));
   assert.ok(html.includes('placeholder="Save &amp; publish to create ${escapeAttr(mdFile)}"'));
   assert.ok(html.includes('href="${escapeAttr(dash)}"'));
@@ -65,6 +67,7 @@ test('local server rejects cross-origin mutations and sets defensive headers', a
   for (const file of ['server.mjs', 'index.html', 'data.json', 'features.json']) {
     fs.copyFileSync(path.join(ROOT, file), path.join(dir, file));
   }
+  copyCleanSeed(ROOT, dir);
   fs.cpSync(path.join(ROOT, 'plugins'), path.join(dir, 'plugins'), { recursive: true });
   const child = spawn(process.execPath, ['server.mjs'], {
     cwd: dir,

@@ -23,7 +23,7 @@ Each unit below records:
 
 ## Feature flags (plug-and-play contract)
 
-Since `PLG-001`, each non-security unit is also a registered plugin. The runtime source of truth is the plugin registry, seeded by `window.SPINE_FEATURE_CONFIG` from `/plugins/config.js`. The server reads its config from R2 (`spine/features/config.json`) with a 30-second cache and falls back to local `features.json`. `GET/PUT /api/features` exposes the switches, with `POST /api/feature` available as a POST-only toggle alias; the account panel renders only user-input switches (`filesModal`, `proTier`), lists automatic plugins grayed out as always on, and keeps `mailScraper` loaded but hidden. Env flags (`SPINE_FEATURE_<ID>=0`) and `?features=id=0` still override the stored config for staged rollouts and rollbacks.
+Since `PLG-001`, each non-security unit is also a registered plugin. The runtime source of truth is the plugin registry, seeded by `window.SPINE_FEATURE_CONFIG` from `/plugins/config.js`. The server reads its config from R2 (`spine/features/config.json`) with a 30-second cache and falls back to local `features.json`. `GET/PUT /api/features` exposes the switches, with `POST /api/feature` available as a POST-only toggle alias; the account panel renders mentioned plugins as thumbnail cards (`proTier`, `bio-products`), lists automatic plugins grayed out as always on, and the renamed `bio-products` unit controls the @biovicta.ro HTML-template widget in the SPINE agent card. Env flags (`SPINE_FEATURE_<ID>=0`) and `?features=id=0` still override the stored config for staged rollouts and rollbacks.
 
 For an upstream merge, set every entry in `features.json` to `false` (or omit the R2 config) and enable units deliberately. Locally the defaults remain `true` so the current prototype is unchanged.
 
@@ -34,6 +34,16 @@ For an upstream merge, set every entry in `features.json` to `false` (or omit th
 - MAIL-001 is free for all users (not a Pro feature); its switch exists only for staged merges.
 
 ## Units
+
+### BIO-001 — Brand rename + bio-products widget in the SPINE agent card
+
+- **Owner:** local session (2026-11-29)
+- **Files:** `index.html`, `dist/index.html`, `plugins/registry.js`, `plugins/mail-scraper.js`, `plugins/feature-config.mjs`, `plugins/config.js`, `features.json`, `server.mjs`, `worker/index.mjs`, `pages/_worker.js`, `test/mail-scraper.test.mjs`, `test/design-utility.test.mjs`, docs
+- **Change:** agent label/copy “My Brand” → “Brand”; `mailScraper` plugin renamed to `bio-products` with legacy id/env aliases; the free @biovicta.ro product-ad widget moved from the Market card into the SPINE agent card and previews the ad HTML template in a sandboxed frame. Toggling the plugin in the account panel shows/hides the widget immediately via a `featureToggle` hook. Fixed a syntax error in `plugins/registry.js` (unquoted `bio-products` object key) that prevented all plugins from loading locally.
+- **Enable:** account panel → **Bio-products** thumbnail toggle; API `PUT /api/features/bio-products {"enabled":true|false}` (legacy `mailScraper` id accepted); `SPINE_FEATURE_BIO_PRODUCTS=0` or `SPINE_FEATURE_MAIL_SCRAPER=0` disables.
+- **Verify:** `npm test` — 21/21 passing; `curl http://localhost:8787/plugins/config.js` includes `bio-products`; open the SPINE agent card to see the widget.
+- **Rollback:** keep the legacy aliases and flip `features.json` `bio-products.enabled` to `false`; revert the widget markup in `index.html`/`dist/index.html`.
+- **Conflicts:** same `index.html` regions as plugin/design units; keep the mentioned-only `renderPanel` contract.
 
 ### SEC-001 — Escaping hardening + local CSRF/response headers
 

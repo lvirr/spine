@@ -19,6 +19,61 @@ const DEMO_MEMBER = { email: 'lucian.virtic@gmail.com', username: 'lucianvirtic'
 function usernameFromEmail(value) {
   return String(value || '').split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '') || 'user';
 }
+// Demo clients are gone: every signed-in member gets one personal workspace
+// derived from their username (e.g. lucianvirtic -> lucianvirtic_pages).
+const LEGACY_WORKSPACE_SLUGS = new Set(['neon_wellness', 'atlas_coffee', 'spinemoda_pages']);
+const WORKSPACE_RECORD_KEYS = ['bookings', 'invoices', 'drafts', 'activity', 'apps', 'assets', 'instagramPosts', 'mailTemplates', 'productAds'];
+function defaultWorkspace(member) {
+  const username = usernameFromEmail(member && (member.username || member.email)) || 'user';
+  return { slug: `${username}_pages`, name: `${username}'s Pages` };
+}
+function defaultWorkspaceSlug(username) {
+  return `${usernameFromEmail(username)}_pages`;
+}
+// Prune legacy demo workspaces and any records that still point at them. Keep
+// any existing non-legacy workspace (supports custom admin workspaces like
+// "Vance's Spine"); only create the username-derived default when none exists.
+function normalizeWorkspaces(state) {
+  const def = defaultWorkspace(state.member);
+  const removed = new Set(LEGACY_WORKSPACE_SLUGS);
+  const keep = [];
+  for (const ws of (Array.isArray(state.workspaces) ? state.workspaces : [])) {
+    const slug = String((ws && ws.slug) || '');
+    if (!ws || LEGACY_WORKSPACE_SLUGS.has(slug)) { if (slug) removed.add(slug); continue; }
+    keep.push(ws);
+  }
+  let changed = !Array.isArray(state.workspaces) || keep.length !== state.workspaces.length;
+  state.workspaces = keep;
+  if (!keep.length) { keep.push(def); changed = true; }
+  if (!keep.some(w => w.slug === state.active)) { state.active = keep[0].slug; changed = true; }
+  if (removed.size) {
+    for (const key of WORKSPACE_RECORD_KEYS) {
+      if (!Array.isArray(state[key])) continue;
+      state[key] = state[key].filter(row => row && !removed.has(row.workspace) && !removed.has(row.customer));
+    }
+    changed = true;
+  }
+  return changed;
+}
+// When a member edits their username, carry the personal workspace (and its
+// records) over to the new slug instead of stranding data in the old one.
+function renameDefaultWorkspace(state, previousUsername) {
+  const oldSlug = defaultWorkspaceSlug(previousUsername);
+  const next = defaultWorkspace(state.member);
+  if (oldSlug && oldSlug !== next.slug) {
+    const ws = (state.workspaces || []).find(w => w && w.slug === oldSlug);
+    if (ws) {
+      ws.slug = next.slug;
+      ws.name = next.name;
+      if (state.active === oldSlug) state.active = next.slug;
+      for (const key of WORKSPACE_RECORD_KEYS) {
+        if (!Array.isArray(state[key])) continue;
+        state[key].forEach(row => { if (row && row.workspace === oldSlug) row.workspace = next.slug; });
+      }
+    }
+  }
+  return normalizeWorkspaces(state);
+}
 function pageSlug(value) {
   return String(value || 'app').normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
     .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48) || 'app';
@@ -44,37 +99,11 @@ const CORS = {
 };
 
 function seed() {
-  const now = Date.now();
-  const ago = h => new Date(now - h * 3600_000).toISOString();
-  return {
-    active: 'neon_wellness',
-    workspaces: [
-      { slug: 'neon_wellness', name: 'Neon Wellness' },
-      { slug: 'atlas_coffee', name: 'Atlas Coffee' }
-    ],
+  const state = {
+    active: '',
+    workspaces: [],
     counters: { booking: 1002, invoice: 1045, draft: 1 },
-    bookings: [
-      { id: 'bk_1001', workspace: 'neon_wellness', hour: 10, status: 'pending', amount: 120, customerName: 'Neon Wellness', createdAt: ago(1), invoiceId: null },
-      { id: 'bk_1002', workspace: 'neon_wellness', hour: 13, status: 'approved', amount: 120, customerName: 'Neon Wellness', createdAt: ago(26), invoiceId: 'inv_1042' },
-      { id: 'bk_2001', workspace: 'atlas_coffee', hour: 11, status: 'pending', amount: 90, customerName: 'Atlas Coffee', createdAt: ago(2), invoiceId: null }
-    ],
-    invoices: [
-      { id: 'inv_1042', workspace: 'neon_wellness', number: '#1042', amount: 120, currency: 'RON', status: 'paid', customerName: 'Neon Wellness', createdAt: ago(26), bookingId: 'bk_1002' },
-      { id: 'inv_1043', workspace: 'neon_wellness', number: '#1043', amount: 85, currency: 'RON', status: 'unpaid', customerName: 'Neon Wellness', createdAt: ago(50), bookingId: null },
-      { id: 'inv_1044', workspace: 'neon_wellness', number: '#1044', amount: 230, currency: 'RON', status: 'paid', customerName: 'Neon Wellness', createdAt: ago(74), bookingId: null },
-      { id: 'inv_1045', workspace: 'neon_wellness', number: '#1045', amount: 60, currency: 'RON', status: 'unpaid', customerName: 'Neon Wellness', createdAt: ago(98), bookingId: null },
-      { id: 'inv_2041', workspace: 'atlas_coffee', number: '#2041', amount: 90, currency: 'RON', status: 'paid', customerName: 'Atlas Coffee', createdAt: ago(30), bookingId: null }
-    ],
-    drafts: [
-      { id: 'cmp_1', workspace: 'neon_wellness', template: 'Neon Promo', budget: 50, currency: 'RON', days: 'Mon,Wed,Fri', platforms: { instagram: true, meta: true }, appUrl: '', status: 'draft', createdAt: ago(5) }
-    ],
-    activity: [
-      { id: 'ev_1', workspace: 'neon_wellness', agent: 'booki', text: 'Booking created · 10:00 · pending QC', createdAt: ago(1) },
-      { id: 'ev_4', workspace: 'neon_wellness', agent: 'marki', text: 'Campaign draft saved · Neon Promo', createdAt: ago(5) },
-      { id: 'ev_2', workspace: 'neon_wellness', agent: 'shopi', text: 'Invoice #1042 paid · 120 RON', createdAt: ago(26) },
-      { id: 'ev_3', workspace: 'neon_wellness', agent: 'brandi', text: 'App published · Neon Wellness', createdAt: ago(30) },
-      { id: 'ev_5', workspace: 'atlas_coffee', agent: 'booki', text: 'Booking created · 11:00 · pending QC', createdAt: ago(2) }
-    ],
+    bookings: [], invoices: [], drafts: [], activity: [],
     apps: [],
     instagramPosts: [],
     mailInbox: SEED_MAIL_INBOX,
@@ -82,9 +111,12 @@ function seed() {
     mailTemplates: [],
     productAds: [],
     assets: [],
-    member: { ...DEMO_MEMBER, createdAt: new Date(now).toISOString(), usernameEditedAt: null },
+    member: { ...DEMO_MEMBER, createdAt: new Date().toISOString(), usernameEditedAt: null },
     memberPlan: 'free'
   };
+  // No demo clients in production either — just the member's own workspace.
+  normalizeWorkspaces(state);
+  return state;
 }
 
 async function saveState(env, state) {
@@ -98,9 +130,15 @@ async function getState(env) {
     for (const key of ['apps', 'instagramPosts', 'mailInbox', 'mailProductLine', 'mailTemplates', 'productAds', 'assets']) {
       if (!Array.isArray(state[key])) state[key] = [];
     }
+    let stateChanged = false;
     if (!state.member || !state.member.username) {
       state.member = { ...DEMO_MEMBER, createdAt: new Date().toISOString(), usernameEditedAt: null };
+      stateChanged = true;
     }
+    // One-time migration of older R2 state: drop Neon Wellness / Atlas Coffee
+    // and their records, then create the member's username-based workspace.
+    if (normalizeWorkspaces(state)) stateChanged = true;
+    if (stateChanged) await saveState(env, state);
     return state;
   }
   const state = seed();
@@ -159,7 +197,7 @@ async function memberLimits(env, state) {
     priorityPublishing: pro,
     instagramScheduling: pro,
     activityHistory: pro ? 200 : 50,
-    maxApps: admin && pro ? 999 : (pro ? 10 : 1),
+    maxApps: pro ? 10 : 1,
     maxAssets: admin && pro ? 9999 : (pro ? 200 : 10),
     maxAssetBytes: pro ? 50 * 1024 * 1024 : 5 * 1024 * 1024
   };
@@ -336,20 +374,29 @@ function shopListPage(brand, entries) {
   return shopShell({ title: `${brand} · collections`, label: 'Spine · collections', heading: brand, body: cards });
 }
 function shopCollectionPage(brand, collection) {
-  const items = Array.isArray(collection.items) ? collection.items : [];
+  const items = (Array.isArray(collection.items) ? collection.items : []).filter(it => it && it.public === true);
   const entries = items.map(it => ({
     href: `/shop/${encodeURIComponent(brand)}/${encodeURIComponent(it.slug || productSlug(it.name))}`,
     name: it.name,
     heroImage: it.image,
-    meta: (Number(it.price) ? shopMoney(it) : 'View product') + (it.discount ? ` · -${Number(it.discount)}%` : '')
+    meta: (Number(it.price) ? shopMoney(it) : 'View product') + ((String(it.slug || productSlug(it.name)) === 'matcha-ritual' || /matcha ritual/i.test(String(it.name || ''))) ? ' · 5% reducere pentru prima comanda' : (it.discount ? ` · -${Number(it.discount)}%` : ''))
   }));
   const intro = collection.description
     ? `<p class="empty" style="color:#cbbde0;margin:0 0 18px;">${escHtml(collection.description)}</p>` : '';
-  return shopShell({ title: `${collection.name} · ${brand}`, label: 'Spine · collection', heading: collection.name, heroImage: collection.image, body: intro + shopCardGrid(entries) });
+  const body = entries.length ? intro + shopCardGrid(entries) : intro + '<p class="empty">No public products in this collection yet.</p>';
+  return shopShell({ title: `${collection.name} · ${brand}`, label: 'Spine · collection', heading: collection.name, heroImage: collection.image, body });
 }
 function shopProductPage(brand, item) {
+  const slug = String(item.slug || productSlug(item.name || '') || '').toLowerCase();
+  const firstOrderOnly = slug === 'matcha-ritual' || /matcha ritual/i.test(String(item.name || ''));
+  const compareAt = !firstOrderOnly && Number(item.compareAt) > Number(item.price)
+    ? ` <s style="opacity:.5;font-size:1rem;font-weight:400;">${escHtml(shopMoney({ ...item, price: item.compareAt }))}</s>`
+    : '';
+  const firstOrder = firstOrderOnly
+    ? '<div style="margin-top:6px;font-size:.92rem;font-weight:700;color:#c8f08a;">reducere 5% pentru prima comanda</div>'
+    : '';
   const price = Number(item.price)
-    ? `<div style="font-size:1.6rem;font-weight:900;color:#5ee7ff;">${escHtml(shopMoney(item))}${Number(item.compareAt) > Number(item.price) ? ` <s style="opacity:.5;font-size:1rem;font-weight:400;">${escHtml(shopMoney({ ...item, price: item.compareAt }))}</s>` : ''}</div>` : '';
+    ? `<div style="font-size:1.6rem;font-weight:900;color:#5ee7ff;">${escHtml(shopMoney(item))}${compareAt}</div>${firstOrder}` : '';
   const desc = item.description ? `<p style="line-height:1.6;color:#cbbde0;">${escHtml(item.description)}</p>` : '';
   const buy = item.url
     ? `<a href="${escHtml(item.url)}" style="display:inline-block;padding:14px 30px;margin-top:10px;font-weight:900;color:#05010d;background:#5ee7ff;border-radius:999px;text-decoration:none;">Shop now</a>` : '';
@@ -371,7 +418,8 @@ function matchaRitualPage() {
 </style></head>
 <body><header class="hero"><small>Spine · self-hosted product ad</small><h1>Matcha Ritual</h1>
 <p>Ceremonial matcha, bamboo whisk and a ceramic bowl in one box. A calm daily ritual, sourced from certified organic farms.</p>
-<div class="price">189 RON <s style="opacity:.6;font-size:1rem;font-weight:400;">220 RON</s></div>
+<div class="price">189 RON</div>
+<div style="margin-top:6px;font-size:.92rem;font-weight:700;color:#c8f08a;">reducere 5% pentru prima comanda</div>
 <a class="cta" href="https://biovicta.ro/products/ceai-matcha-eco-pulbere-100g">Shop now</a></header>
 <footer>Public ad template · hosted by Spine · @biovicta.ro</footer></body></html>`;
 }
@@ -595,8 +643,9 @@ async function handleApi(request, env, state, url, body) {
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ ok: false, error: 'invalid_email' }, 400);
       const username = usernameFromEmail(body.username || email);
       if (!/^[a-z0-9]{3,24}$/.test(username)) return json({ ok: false, error: 'invalid_username' }, 400);
+      const previousUsername = state.member && state.member.username;
       state.member = { email, username, createdAt: new Date().toISOString(), usernameEditedAt: null };
-      state.active = state.workspaces[0].slug;
+      renameDefaultWorkspace(state, previousUsername);
       await saveState(env, state);
       return json(await memberPayload({ demo: true }), 201);
     }
@@ -605,8 +654,10 @@ async function handleApi(request, env, state, url, body) {
       const username = usernameFromEmail(body.username || body.email || '');
       if (!/^[a-z0-9]{3,24}$/.test(username)) return json({ ok: false, error: 'invalid_username' }, 400);
       if (username !== state.member.username) {
+        const previousUsername = state.member.username;
         state.member.username = username;
         state.member.usernameEditedAt = new Date().toISOString();
+        renameDefaultWorkspace(state, previousUsername);
         await saveState(env, state);
       }
       return json(await memberPayload({ changed: true }));
@@ -697,7 +748,7 @@ async function handleApi(request, env, state, url, body) {
     if (list) {
       const rawCustomer = url.searchParams.get('customer') || '';
       const customer = rawCustomer ? slugFile(rawCustomer) : '';
-      const ownerParam = url.searchParams.get('owner');
+      const ownerParam = url.searchParams.get('owner') || (state.member && state.member.email) || '';
       const apps = state.apps
         .filter(a => (!customer || slugFile(a.customer) === customer) && (!ownerParam || a.owner === ownerParam))
         .slice().sort((a, b) => (b.ts || 0) - (a.ts || 0))
@@ -949,7 +1000,8 @@ export default {
             });
           }
           for (const c of collections) {
-            const count = Array.isArray(c.items) ? c.items.length : 0;
+            const publicItems = (Array.isArray(c.items) ? c.items : []).filter(it => it && it.public === true);
+            const count = publicItems.length;
             const shopHref = `/shop/${encodeURIComponent(brand)}/${encodeURIComponent(c.slug || productSlug(c.name))}`;
             // A seeded collection with approved products should open its product
             // grid, not the empty reference product page.
@@ -969,7 +1021,7 @@ export default {
         if (collection) return text(shopCollectionPage(brand, collection), 200, 'text/html; charset=utf-8');
         for (const c of collections) {
           const item = (Array.isArray(c.items) ? c.items : []).find(it => (it.slug || productSlug(it.name)) === slug);
-          if (item) return text(shopProductPage(brand, item), 200, 'text/html; charset=utf-8');
+          if (item && item.public === true) return text(shopProductPage(brand, item), 200, 'text/html; charset=utf-8');
         }
         return json({ ok: false, error: 'product_not_found' }, 404);
       }

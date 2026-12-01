@@ -6,6 +6,7 @@ import path from 'node:path';
 import net from 'node:net';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { copyCleanSeed } from './clean-state.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -26,6 +27,7 @@ async function startServer(t) {
   for (const file of ['server.mjs', 'index.html', 'data.json', 'features.json']) {
     fs.copyFileSync(path.join(ROOT, file), path.join(dir, file));
   }
+  copyCleanSeed(ROOT, dir);
   fs.cpSync(path.join(ROOT, 'plugins'), path.join(dir, 'plugins'), { recursive: true });
   const child = spawn(process.execPath, ['server.mjs'], {
     cwd: dir,

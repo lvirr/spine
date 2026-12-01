@@ -5,6 +5,7 @@ This is the fast-start guide for anyone (human or agent) picking up the Spine.mo
 - Working directory: `/root/workspace/spine`
 - Live site: `https://spine.moda` — **never modified by this local prototype**
 - Local app: `npm start` → `http://localhost:8787` (or `SPINE_PORT=... node server.mjs`)
+- **REMEMBERED RULE — after every task, deploy local (restart).** At the end of every task — even a copy-only/one-line edit — stop the running `npm start` / `node server.mjs` processes and start them again before verifying, without waiting to be asked. `server.mjs` keeps code and state in memory, so a stale process keeps serving the old build. Procedure: find with `ps aux | grep -E "node server\.mjs|npm start"`, `kill` both PIDs, then `npm start` in the background, and confirm `curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8787/` returns `200`. Do this every time — no exceptions.
 
 ## 1. What the app is
 
@@ -14,7 +15,7 @@ A single-page operator console (`index.html`, inline CSS/JS) with five agents an
 | --- | --- |
 | Spine | Activity feed from `/api/activity` (shared ledger) |
 | Booking | Booking slots from `/api/bookings`; QC review of a real pending booking |
-| My Brand | QUIZ / APP / CREATOR tabs, app preview, landing builder, publish to `/api/apps`, workspace-aware Files & Themes modal |
+| Brand | QUIZ / APP / CREATOR tabs, app preview, landing builder, publish to `/api/apps`, workspace-aware Files & Themes modal |
 | Market | Campaign generator → `/api/campaigns/drafts`; Instagram/Meta posting is operator-token gated; free Biovicta mail import panel |
 | Payments | Invoice chart/list from `/api/invoices`, MARK PAID action, Meta campaign setup token stays session-only |
 
@@ -45,23 +46,23 @@ The header workspace picker sets one active client for all agents; it persists i
 
 ## 3. Feature flags (plug-and-play contract)
 
-Five switchable units: `sliderA11y`, `modalA11y`, `filesModal`, `proTier`, `mailScraper`.
+Five switchable units: `sliderA11y`, `modalA11y`, `filesModal`, `proTier`, `bio-products` (formerly `mailScraper`).
 
 Precedence (highest first):
 
-1. Browser URL override: `?features=mailScraper=0` (also `sliderA11y=0`, etc.)
+1. Browser URL override: `?features=bio-products=0` (also `sliderA11y=0`, etc.; legacy `mailScraper=0` still works)
 2. Env override: `SPINE_FEATURE_MAIL_SCRAPER=0` (mapping in `plugins/feature-config.mjs`)
 3. Stored config: R2 `spine/features/config.json` → local `features.json`
 4. Legacy inline defaults only when the plugin registry is absent
 
 Ways to flip a switch:
 
-- UI: account panel → On/off checkboxes for user-input plugins. Always-on plugins are listed grayed out and still load; `mailScraper` loads hidden and is not a user switch.
+- UI: account panel → thumbnail cards for mentioned plugins. Always-on plugins are listed grayed out and still load; `bio-products` is a toggle card that shows/hides the @biovicta.ro HTML-template widget inside the SPINE agent card.
 - `PUT /api/features/<id>` with `{"enabled":true|false}`
-- `POST /api/feature` alias: `{"id":"mailScraper","enabled":false}` (also accepts `{"feature":...}`, path id, or query params)
+- `POST /api/feature` alias: `{"id":"bio-products","enabled":false}` (also accepts `{"feature":...}`, path id, or query params; legacy `mailScraper` id maps to the same flag)
 - `SPINE_FEATURE_<ID>=0` for a staged server-side disable
 
-`GET /api/features` reports the effective config plus `source: r2 | local`; `/plugins/config.js` injects the same config into the browser. On static deploys (Vercel) there is no server to generate that file, so `plugins/config.js` must be present in the repo — without it the registry sees no enabled features and every plugin, including `mailScraper`, appears missing. With a switch off, `index.html` falls back to its legacy branch. Security hardening (`SEC-001`) is always on and has no flag.
+`GET /api/features` reports the effective config plus `source: r2 | local`; `/plugins/config.js` injects the same config into the browser. On static deploys (Vercel) there is no server to generate that file, so `plugins/config.js` must be present in the repo — without it the registry sees no enabled features and every plugin, including `bio-products`, appears missing. With a switch off, `index.html` falls back to its legacy branch. Security hardening (`SEC-001`) is always on and has no flag.
 
 ## 4. API quick reference
 
@@ -115,15 +116,16 @@ GitHub is the **source of truth**; Vercel is only a deploy target. Do not use Ve
 - After pulling, verify a switchable feature with `npm test` and by checking `plugins/config.js` contains the expected flag. A stale device that previously cached the old missing config will get the fix once it pulls the committed `plugins/config.js` and versioned script URLs.
 - Deploying remains a separate step: `vercel deploy --prod` from whichever device has a valid `VERCEL_API_TOKEN`. Vercel auto-deploys can be connected to the GitHub repo later, but that still does not replace `git pull` for local code.
 
-## 6. Feature quick reference: Biovicta mail scraper (`mailScraper`)
+## 6. Feature quick reference: Bio-products (`bio-products`, formerly `mailScraper`)
 
-- UI: Market card → **FREE · BIOVICTA PRODUCT LINE** → **Scan inbox** → **SAVE TEMPLATE** → **OPEN HTML**.
+- UI: account panel → **Bio-products** thumbnail toggle. When on, the **Market** agent card shows **MY SHOPPING LIST / PUBLIC LIST** and **BIO-PRODUCTS · @biovicta.ro** → **Scan inbox** → product rows with HTML-template preview → **SAVE TEMPLATE** / **OPEN HTML**. Saving adds a collection to the private shopping list and opens the existing `/shop/<brand>/<slug>` product page with the scraped Biovicta hero image; no new page route. The toggle updates the widget immediately without a page reload.
+- UI: account panel → **Inbox** thumbnail toggle shows the latest 3 unread emails on the collapsed SPINE agent card (`GET /api/mail/inbox?limit=3`, `SPINE_FEATURE_INBOX=0` disables).
 - Filters: mailbox `Lucian.virtic@gmail.com` (override with `SPINE_MAILBOX`), sender ends `@biovicta.ro`, subject matches the ad regex, body contains `<!doctype html` or `<html`.
 - Result: product line in `data.mailProductLine`; saved HTML in `data.mailTemplates.rawHtml` **verbatim** (`savedAsIs: true`, `free: true`).
 - Seeded demo yields `Collagen Glow Serum` and `Matcha Ritual Kit`; other messages are skipped with reasons `sender_domain`, `subject`, `no_html_template`, `duplicate`.
 - Real mailbox: export mbox and start with `SPINE_MAIL_MBOX_PATH=/path/to/file.mbox npm start`. No credentials are stored; Gmail is never contacted.
 - Templates are workspace-scoped (`workspace` or `*`). Raw HTML is unsanitised — review before publishing publicly.
-- Disable: `SPINE_FEATURE_MAIL_SCRAPER=0` → `404 feature_disabled` for all `/api/mail/*` routes.
+- Disable: `SPINE_FEATURE_BIO_PRODUCTS=0` (or legacy `SPINE_FEATURE_MAIL_SCRAPER=0`) → `404 feature_disabled` for all `/api/mail/*` routes and the SPINE widget stays hidden.
 
 ## 7. How to implement a next quick feature (checklist)
 
@@ -165,8 +167,8 @@ Hard-won rules from shipping prod. **No Vercel Pro / no extra team member needed
 - There's also an inactive `nSmartyGames` GitHub account on this machine; `gh auth logout -h github.com -u nSmartyGames` removes it. Keep `lvirr` active.
 
 **Git email must match a VERIFIED GitHub email — this is the usual block:**
-- `git config --global user.email "lucian.virtic@gmail.com"` **and** `git config user.email "lucian.virtic@gmail.com"` (repo-local overrides global!). `git config --global user.name "lvirr"`.
-- **`lucian.virtic@gmail.com`** is `lvirr`'s primary + verified + public email (`gh api user/emails`, needs `user` scope). Confirm with `gh auth refresh -h github.com -s user`.
+- `git config --global user.email "lucian.virtic@gmail.com"` **and** `git config user.email "lucian.virtic@gmail.com"` (repo-local overrides global!). `git config --global user.name "spinemoda"`.
+- **`lucian.virtic@gmail.com`** is `spinemoda`'s primary + verified + public email (`gh api user/emails`, needs `user` scope). Confirm with `gh auth refresh -h github.com -s user`.
 - **Do NOT use** `operator@spine.moda` (commit author that can't match any GitHub account), `spinemoda@gmail.com` (belongs to **`nSmartyGames`**, not `lvirr`), `your-email@example.com`, or `Lucian.virtic@gmail.com`-on-wrong-account.
 - Vercel reads the **commit author**, not just `git config`. **Commit first** so `git log -1 --format='%an <%ae>'` shows `<lucian.virtic@gmail.com>`, never `operator@spine.moda`.
 - The two Vercel blocks are distinct: (a) *"commit email … could not be matched to a GitHub account"* → git email + commit; (b) *"not a member of the team"* for `operator@spine.moda` → deploy as a member (`lucianvirr`); `operator@spine.moda` need **not** be added (hobby can't add members anyway; that would need Pro, which we don't want).
@@ -196,7 +198,7 @@ vercel deploy --prod --yes                 # NOT `vercel deploy --prod dist` (th
 
 **Identities.**
 - Testing/operator email here: **`spinemoda@gmail.com`**. (Same address also exists on GitHub `nSmartyGames`; active GitHub is **`lvirr`**; git `lucian.virtic@gmail.com`→`lvirr`; Vercel `lucianvirr`, team `nc-app`, `spinee`, **hobby**.) 
-- App Account page must show **`lvirr · lucian.virtic@gmail.com`**, **not** `Spine Operator · operator@spine.moda`, not `spinemoda@gmail.com`, via client `normalizeMember` (+ server `Spine Operator`→`lvirr`, `operator@spine.moda`→`lucian.virtic@gmail.com`, but production `/api/members` is **Cloudflare**, see below). `1/10 brands` + ` · Pro` retained; `Pro (local demo)` removed. 
+- App Account page must show **`spinemoda · lucian.virtic@gmail.com`**, **not** `Spine Operator · operator@spine.moda`, not `spinemoda@gmail.com`, via client `normalizeMember` (+ server `Spine Operator`→`spinemoda`, `operator@spine.moda`→`lucian.virtic@gmail.com`, but production `/api/members` is **Cloudflare**, see below). `1/10 brands` + ` · Pro` retained; `Pro (local demo)` removed. 
 - **`proTier` `Pro` = app-local "no billing", NOT Vercel Pro / NOT Cloudflare.** Keep Vercel `nc-app/spinee` **hobby**; no `operator@spine.moda` team member; `operator@spine.moda` isn't a GitHub account.
 
 **Cloudflare limits (free plan, ~91%→100% daily Workers/Pages Functions; resets ~tomorrow).**
@@ -216,8 +218,10 @@ vercel deploy --prod --yes                 # NOT `vercel deploy --prod dist` (th
 - Requires **`isAccount`** (`openAuthModal('account')` + signed-in `spineMember`), `window.SPINE_PLUGINS`, `proTier` `registered` + `enabled` + `!hidden`, `pluginsPanel`. 
 - **Panel cleanup:** `#authCancelBtn` Cancel **removed**; `.auth-close` **X top-right** on `.auth-card`, `aria-label="Close"`. 
 - **Some functions won't work locally** because local `server.mjs` has **no CF `spine-api`**, no R2, no CF quota, demo `/api/members`, no operator-token `/api/instagram`, etc.; `npm test` uses isolated temp servers. `proTier` **display** itself works locally. 
-- **`spinemoda@gmail.com`.** not `lvirr` in the app; `normalizeMember` only rewrites `Spine Operator`/`operator@spine.moda`. 
+- **`spinemoda@gmail.com`.** not `spinemoda` in the app; `normalizeMember` only rewrites `Spine Operator`/`operator@spine.moda`. 
+
+**Localhost deploy (remembered):** **after every task** (even a copy-only edit), proactively kill the existing `npm start` + `node server.mjs` PIDs and run `npm start` again — no need to be asked; confirm `http://localhost:8787` returns 200.
 
 **Vercel prod deploy** (unchanged): `npm test`, commit w/ `lucian.virtic@gmail.com`, `cd dist && vercel deploy --prod --yes`, `spinee`, `lucianvirr`, **no CF**. Deploy is **Vercel**; spine.moda APIs still hit CF. 
 
-**Naming.** Spine · Booking · My Brand · Market · Payments; **Celtic Salt** in Market; `proTier`; agent `spine` key; `renderPanel` mentioned-only; hover-outline thumb agent cards; logo removed; slogan `YOUR BRAIN SYSTEM FOR AI AGENTS`. `spine-api` NOT renamed.
+**Naming.** Spine · Booking · Brand · Market · Payments; **Celtic Salt** in Market; `proTier`; agent `spine` key; `renderPanel` mentioned-only; hover-outline thumb agent cards; logo removed; slogan `YOUR BRAIN SYSTEM FOR AI AGENTS`. `spine-api` NOT renamed.

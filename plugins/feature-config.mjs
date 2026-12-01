@@ -8,15 +8,23 @@ const FALLBACK = path.join(ROOT, 'features.json');
 const R2_KEY = 'spine/features/config.json';
 const CACHE_MS = 30_000;
 
-// Each plugin id maps to its legacy environment override. The env value always
-// wins over R2/local config, so existing SPINE_FEATURE_*=0 deployments keep working.
+// Each plugin id maps to its environment override. The env value always wins
+// over R2/local config, so existing SPINE_FEATURE_*=0 deployments keep working.
+// The mail scraper was renamed to bio-products; the old id/env remain as aliases.
 const ENV_KEYS = {
   sliderA11y: 'SPINE_FEATURE_SLIDER_A11Y',
   proTier: 'SPINE_FEATURE_PRO_TIER',
   modalA11y: 'SPINE_FEATURE_MODAL_A11Y',
   filesModal: 'SPINE_FEATURE_FILES_MODAL',
-  mailScraper: 'SPINE_FEATURE_MAIL_SCRAPER'
+  'bio-products': 'SPINE_FEATURE_BIO_PRODUCTS',
+  inbox: 'SPINE_FEATURE_INBOX'
 };
+const LEGACY_ENV_KEYS = { 'bio-products': 'SPINE_FEATURE_MAIL_SCRAPER' };
+const ALIASES = { mailScraper: 'bio-products' };
+
+export function canonicalId(id) {
+  return ALIASES[id] || id;
+}
 
 export const FEATURE_IDS = Object.keys(ENV_KEYS);
 
@@ -37,18 +45,27 @@ const fileEnv = readLocalEnv();
 function envValue(name) {
   return process.env[name] !== undefined ? process.env[name] : fileEnv[name];
 }
+function featureEnv(id) {
+  const primary = envValue(ENV_KEYS[id]);
+  return primary !== undefined ? primary : envValue(LEGACY_ENV_KEYS[id]);
+}
 
 function normalize(input) {
   const base = fallbackConfig();
   const features = {};
   for (const id of FEATURE_IDS) {
-    const incoming = input && input.features && input.features[id];
+    const legacyId = Object.keys(ALIASES).find(alias => ALIASES[alias] === id);
+    const incoming = input && input.features && (input.features[id] || (legacyId && input.features[legacyId]));
+    const baseFeature = base.features[id];
     features[id] = {
-      ...base.features[id],
+      ...baseFeature,
       ...(incoming && typeof incoming === 'object' ? incoming : {}),
-      enabled: !!(incoming && typeof incoming.enabled === 'boolean' ? incoming.enabled : base.features[id].enabled)
+      enabled: !!(incoming && typeof incoming.enabled === 'boolean' ? incoming.enabled : baseFeature.enabled),
+      display: incoming && typeof incoming.display === 'boolean' ? incoming.display : baseFeature.display
     };
   }
+  // Legacy id mirrors the renamed plugin so older deployments keep reading it.
+  features.mailScraper = { ...features['bio-products'] };
   return {
     version: 1,
     features,
@@ -62,7 +79,7 @@ function fallbackConfig() {
     return normalizeShape(JSON.parse(fs.readFileSync(FALLBACK, 'utf8')));
   } catch {
     const features = {};
-    for (const id of FEATURE_IDS) features[id] = { enabled: false, tier: 'free', label: id, description: '' };
+    for (const id of FEATURE_IDS) features[id] = { enabled: false, tier: 'free', label: id, description: '', display: id === 'proTier' };
     return { version: 1, features, updatedAt: null, updatedBy: 'defaults' };
   }
 }
@@ -71,14 +88,17 @@ function fallbackConfig() {
 function normalizeShape(input) {
   const features = {};
   for (const id of FEATURE_IDS) {
-    const f = (input && input.features && input.features[id]) || {};
+    const legacyId = Object.keys(ALIASES).find(alias => ALIASES[alias] === id);
+    const f = (input && input.features && (input.features[id] || (legacyId && input.features[legacyId]))) || {};
     features[id] = {
       enabled: !!f.enabled,
       tier: f.tier || 'free',
       label: f.label || id,
-      description: f.description || ''
+      description: f.description || '',
+      display: f.display !== undefined ? f.display : (id === 'proTier')
     };
   }
+  features.mailScraper = { ...features['bio-products'] };
   return {
     version: 1,
     features,
@@ -127,8 +147,9 @@ export async function getConfig(force = false) {
 }
 
 export async function isEnabled(id) {
+  id = canonicalId(id);
   if (!(id in ENV_KEYS)) return false;
-  const override = envValue(ENV_KEYS[id]);
+  const override = featureEnv(id);
   if (override !== undefined) return override !== '0' && override !== 'false';
   const config = await getConfig();
   return !!config.features[id].enabled;
@@ -138,6 +159,7 @@ export async function listFeatures() {
   const config = await getConfig();
   const features = {};
   for (const id of FEATURE_IDS) features[id] = { ...config.features[id], enabled: await isEnabled(id) };
+  features.mailScraper = { ...features['bio-products'], enabled: await isEnabled('bio-products') };
   return { version: config.version, features, updatedAt: config.updatedAt, updatedBy: config.updatedBy, source };
 }
 
@@ -147,15 +169,18 @@ export async function configScript() {
 }
 
 export async function setFeature(id, enabled) {
+  id = canonicalId(id);
   if (!(id in ENV_KEYS)) throw new Error('unknown_feature');
   const config = await getConfig(true);
   const now = new Date().toISOString();
-  config.features[id] = {
+  const entry = {
     ...config.features[id],
     enabled: !!enabled,
     updatedAt: now,
     updatedBy: 'local-operator'
   };
+  config.features[id] = entry;
+  config.features.mailScraper = { ...entry };
   config.updatedAt = now;
   config.updatedBy = 'local-operator';
   const target = r2();
