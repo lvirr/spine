@@ -513,3 +513,11 @@ test('files modal shows workspace-aware app files instead of hardcoded demos', a
   assert.ok(doc.nodes.filesList.innerHTML.includes('app.html'));
   assert.equal(doc.nodes.filesModal.attrs['aria-hidden'], 'false');
 });
+
+test('add-to-collection has a manual-entry fallback that reuses the same commit path', () => {
+  assert.match(html, /id="creatorManualBtn"/);
+  assert.match(html, /id="creatorManual"/);
+  assert.match(html, /const commitProduct = \(product\) =>/);
+  assert.match(html, /productImageProxy\(imageUrl\.toString\(\)\)/);
+  assert.ok(!/javascript:/i.test(html.slice(html.indexOf('function createAddToCollectionPanel'), html.indexOf('function renderSpineBuilder'))), 'no javascript: links in add-to-collection panel');
+});

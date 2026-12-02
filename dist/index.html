@@ -1075,14 +1075,14 @@
       <label for="authFullName">Full name</label>
       <input id="authFullName" type="text" autocomplete="name" placeholder="Your full name">
     </div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-      <div>
+    <div id="authIdentityGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <div id="authUsernameCol">
         <label for="authUsername">Username</label>
         <input id="authUsername" type="text" autocomplete="username" placeholder="From your email">
       </div>
-      <div>
-        <label for="authEmail">Email</label>
-        <input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com">
+      <div id="authEmailCol">
+        <label for="authEmail">Username or email</label>
+        <input id="authEmail" type="text" autocomplete="username" placeholder="you@example.com or username">
       </div>
     </div>
     <div id="authUsernameHint" class="auth-msg" style="font-size:.68rem;color:var(--muted);"></div>
@@ -1468,15 +1468,21 @@ function spineModalKeydown(e) {
   window.SPINE_PLUGINS.hook('modalKeydown', { modal, e, spineModalFocusables });
 }
 let _spineTabReturnedAt = 0;
+let _spineMouseDownOnBackdrop = false;
 document.addEventListener('visibilitychange', () => { if (!document.hidden) _spineTabReturnedAt = Date.now(); });
 window.addEventListener('focus', () => { _spineTabReturnedAt = Date.now(); });
+document.addEventListener('mousedown', (e) => {
+  const modal = spineActiveModal();
+  _spineMouseDownOnBackdrop = !!(modal && e.target === modal);
+});
 function spineModalClick(e) {
   if (!e.target || typeof e.target.closest !== 'function') return;
   const modal = spineActiveModal();
   if (!modal) return;
   const isBackdrop = e.target === modal;
   if (isBackdrop && Date.now() - _spineTabReturnedAt < 500) return;
-  const closer = e.target.closest('[data-close]') || (isBackdrop ? modal : null);
+  const closer = e.target.closest('[data-close]') || (isBackdrop && _spineMouseDownOnBackdrop ? modal : null);
+  _spineMouseDownOnBackdrop = false;
   if (closer && modal.contains(closer)) spineCloseModal(modal);
 }
 document.addEventListener('keydown', spineModalKeydown);
@@ -2182,15 +2188,15 @@ function buildAgentCards() {
       } else {
         try {
           const res = await fetch(`${apiBase()}/api/apps?slug=${encodeURIComponent(mdSlug)}`);
-        if (res.ok) {
-          const txt = await res.text();
-          brandState.transcript = txt;
-          brandState.md = txt;
-          const ta = document.getElementById('chatFile');
-          if (ta) ta.value = txt;
-          syncTranscriptToBrandi(txt);
-        }
-      } catch (err) {}
+          if (res.ok) {
+            const txt = await res.text();
+            brandState.transcript = txt;
+            brandState.md = txt;
+            const ta = document.getElementById('chatFile');
+            if (ta) ta.value = txt;
+            syncTranscriptToBrandi(txt);
+          }
+        } catch (err) {}
       }
       // auto-choose template the app is themed to
       if (app.template) {
@@ -2364,7 +2370,6 @@ function buildAgentCards() {
         window.SPINE_SHOP?.openCollections(true);
       });
     }
-
     agentCardsEl.appendChild(el);
     cardEls.push(el);
   });
@@ -2810,8 +2815,7 @@ function renderBrandiMenuContent(item) {
     if (!brandState.quizAns) brandState.quizAns = {};
     if (brandState.quizIdx == null) brandState.quizIdx = 0;
     if (!['quiz', 'name'].includes(brandState.step)) {
-      brandState.step = 'quiz';
-      brandState.quizIdx = 0;
+      resetBrandPageDraft();
     }
     brandModal.querySelectorAll('.spine-fabbar').forEach(n => n.remove());
     brandModalBody.style.paddingBottom = '';
@@ -2952,8 +2956,11 @@ function renderDrafts() {
   root.textContent = `Latest draft · ${d.id}\nTemplate: ${d.template || '—'} · ${d.budget || '—'} ${d.currency || ''}/day\nPlatforms: ${platforms} · Days: ${d.days || 'not set'}\nApp: ${d.appUrl || '—'}\nStatus: ${d.status || 'draft'}`;
 }
 // ---------- build 2: reduce Cloudflare reads; no re-polling ----------
-const _apiReadCache = new Map();
-const _apiReadInflight = new Map();
+// Light read-through cache + in-flight de-duplication for read-only GETs.
+// Cloudflare spine-api is the API; Vercel serves static. We add no Cloudflare calls,
+// don't redeploy spine-api, and don't re-poll. Cache is invalidated on any write.
+const _apiReadCache = new Map();   // url -> { t, data }
+const _apiReadInflight = new Map(); // url -> Promise
 const SPINE_READ_TTL = 3000;
 
 async function spineApiRead(url, ttl = SPINE_READ_TTL) {
@@ -2975,6 +2982,7 @@ function spineApiReadInvalidate() { _apiReadCache.clear(); }
 
 async function refreshSpineData() {
   const qs = spineWorkspace ? `?workspace=${encodeURIComponent(spineWorkspace.slug)}` : '';
+  // Always fetch fresh (esp. after writes); only de-dupe concurrent repeats.
   spineApiReadInvalidate();
   try {
     const [bookings, invoices, drafts, activity] = await Promise.all([
@@ -3385,8 +3393,6 @@ function shopCollectionsEnsure() {
   }
   return brandState.collections;
 }
-
-
 
 function shopCollectionsSave() {
   try { localStorage.setItem(shopCollectionsKey(), JSON.stringify(brandState.collections || [])); } catch (err) {}
@@ -4362,6 +4368,18 @@ function renderShopView() {
   if (brandModalBody) brandModalBody.scrollTop = 0;
 }
 
+const SCRAPE_ERROR_TEXT = {
+  invalid_url: 'paste a valid product link.',
+  only_biovicta_ro: 'use a biovicta.ro product link.',
+  not_product_url: 'the link must be a /products/… page.',
+  blocked: 'biovicta.ro is blocking automatic reads right now (Cloudflare check). Try again later.',
+  rate_limited: 'too many syncs. Wait a minute and try again.',
+  product_fetch_failed: 'the product page could not be loaded.',
+  product_parse_failed: 'could not read product details from that page.',
+};
+function productImageProxy(raw) {
+  return raw ? `/api/img?url=${encodeURIComponent(raw)}` : '';
+}
 function createAddToCollectionPanel() {
   const wrap = document.createElement('div');
   wrap.style.cssText = 'border:1px solid rgba(94,231,255,.32);border-radius:12px;padding:10px;margin:0 0 12px;background:rgba(94,231,255,.05);';
@@ -4377,8 +4395,23 @@ function createAddToCollectionPanel() {
       <div class="row" style="gap:6px;flex-wrap:wrap;">
         <input id="creatorProductUrl" type="url" placeholder="https://biovicta.ro/products/…" style="flex:1;min-width:150px;font-size:.7rem;">
         <button type="button" class="mini" id="creatorSyncBtn" title="Sync biovicta" aria-label="Sync biovicta">🔄 SYNC BIOVICTA</button>
+        <button type="button" class="mini" id="creatorManualBtn" title="Add a product by hand" aria-label="Add product manually">✎ ADD MANUALLY</button>
       </div>
       <div id="creatorScrapeMsg" style="font-size:.68rem;color:var(--paid);margin-top:6px;"></div>
+      <form id="creatorManual" hidden style="border:1px solid rgba(94,231,255,.3);border-radius:10px;padding:8px;margin-top:8px;display:none;gap:6px;flex-direction:column;">
+        <input id="creatorManualName" type="text" maxlength="120" placeholder="Product name *" aria-label="Product name" required style="font-size:.7rem;">
+        <div class="row" style="gap:6px;flex-wrap:wrap;">
+          <input id="creatorManualPrice" type="number" min="0" step="0.01" placeholder="Price" aria-label="Price" style="flex:1;min-width:90px;font-size:.7rem;">
+          <select id="creatorManualCurrency" aria-label="Currency" style="font-size:.7rem;"><option>RON</option><option>EUR</option><option>USD</option></select>
+        </div>
+        <input id="creatorManualImage" type="url" placeholder="Image URL (https://…)" aria-label="Image URL" style="font-size:.7rem;">
+        <input id="creatorManualLink" type="url" placeholder="Product link (optional)" aria-label="Product link" style="font-size:.7rem;">
+        <textarea id="creatorManualDesc" rows="2" maxlength="400" placeholder="Short description (optional)" aria-label="Description" style="font-size:.7rem;"></textarea>
+        <div class="row" style="gap:6px;">
+          <button type="submit" class="mini" style="border-color:var(--paid);color:var(--paid);">SAVE PRODUCT</button>
+          <button type="button" class="mini" id="creatorManualCancel">CANCEL</button>
+        </div>
+      </form>
       <div id="creatorProductPreview" style="display:none;border:1px solid rgba(57,255,136,.3);border-radius:10px;padding:8px;margin-top:8px;background:rgba(57,255,136,.04);">
         <div id="creatorPreviewImage" style="height:96px;border-radius:8px;background-size:cover;background-position:center;background-color:rgba(255,255,255,.05);"></div>
         <div id="creatorPreviewBody" style="font-size:.7rem;margin:6px 0;"></div>
@@ -4397,8 +4430,31 @@ function createAddToCollectionPanel() {
   const viewBtn = wrap.querySelector('#creatorViewCollections');
   const bodyEl = wrap.querySelector('[data-creator-col-body]');
   const toggleBtn = wrap.querySelector('[data-creator-col-toggle]');
+  const manualForm = wrap.querySelector('#creatorManual');
   let scraped = null;
-  const setMsg = (text) => { if (msg) msg.textContent = text; };
+  const setMsg = (text, isError = false) => {
+    if (!msg) return;
+    msg.textContent = text;
+    msg.style.color = isError ? '#ff5d7a' : 'var(--paid)';
+  };
+  // Adds a product (scraped or typed) to the target collection.
+  const commitProduct = (product) => {
+    const targetColId = brandState._shopAddTargetCollectionId || '';
+    const targetCol = (shopCollectionsEnsure() || []).find(c => c && c.id === targetColId);
+    window.SPINE_SHOP?.addScrapedProduct(product, targetColId);
+    if (preview) preview.style.display = 'none';
+    if (manualForm) manualForm.style.display = 'none';
+    if (viewBtn) viewBtn.style.display = '';
+    setMsg(`“${product.name}” added to ${targetCol ? '“' + targetCol.name + '”' : 'the collection'}.`);
+    if (typeof renderShopView === 'function') renderShopView();
+  };
+  const openManual = (prefillUrl) => {
+    if (!manualForm) return;
+    manualForm.style.display = 'flex';
+    const link = manualForm.querySelector('#creatorManualLink');
+    if (link && prefillUrl && !link.value) link.value = prefillUrl;
+    manualForm.querySelector('#creatorManualName')?.focus();
+  };
   if (toggleBtn && bodyEl) toggleBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     const open = bodyEl.hidden;
@@ -4409,7 +4465,7 @@ function createAddToCollectionPanel() {
   wrap.querySelector('#creatorSyncBtn')?.addEventListener('click', async (e) => {
     e.stopPropagation();
     const value = (urlEl && urlEl.value || '').trim();
-    if (!value) { setMsg('Paste a Biovicta product URL first.'); return; }
+    if (!value) { setMsg('Paste a Biovicta product URL first.', true); return; }
     setMsg('Scraping product…');
     try {
       const res = await spineApiFetch('/api/products/scrape', {
@@ -4417,7 +4473,14 @@ function createAddToCollectionPanel() {
         body: JSON.stringify({ url: value })
       });
       scraped = res.product;
+      // Photos go through the server proxy (/api/img) so they load from spine.moda.
+      scraped.image = productImageProxy(scraped.image);
       if (previewImage) previewImage.style.backgroundImage = scraped.image ? `url("${scraped.image}")` : '';
+      if (scraped.image) {
+        const probe = new Image();
+        probe.onerror = () => setMsg('Product found, but the photo could not be loaded.', true);
+        probe.src = scraped.image;
+      }
       if (previewBody) previewBody.innerHTML = `<strong>${escCard(scraped.name)}</strong>
         <div style="color:var(--muted);line-height:1.35;margin:3px 0;">${escCard(scraped.description || '')}</div>
         <div>${moneyLabel(scraped)}${scraped.discount ? ' · <span style="color:var(--unpaid)">5% reducere pentru prima comanda</span>' : ''}</div>`;
@@ -4427,8 +4490,40 @@ function createAddToCollectionPanel() {
     } catch (err) {
       scraped = null;
       if (preview) preview.style.display = 'none';
-      setMsg(`Sync failed: ${err.message}`);
+      setMsg(`Sync failed: ${SCRAPE_ERROR_TEXT[err.message] || err.message} You can add the product manually below.`, true);
+      openManual(value);
     }
+  });
+  wrap.querySelector('#creatorManualBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (preview) preview.style.display = 'none';
+    scraped = null;
+    openManual((urlEl && urlEl.value || '').trim());
+  });
+  wrap.querySelector('#creatorManualCancel')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (manualForm) { manualForm.reset(); manualForm.style.display = 'none'; }
+  });
+  manualForm?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const val = (id) => String(manualForm.querySelector(id)?.value || '').trim();
+    const name = val('#creatorManualName');
+    if (!name) { setMsg('Product name is required.', true); return; }
+    const price = Number(val('#creatorManualPrice').replace(',', '.')) || 0;
+    if (price < 0) { setMsg('Price cannot be negative.', true); return; }
+    const httpsOnly = (raw) => { try { const u = new URL(raw); return u.protocol === 'https:' ? u : null; } catch { return null; } };
+    const imageUrl = httpsOnly(val('#creatorManualImage'));
+    const linkUrl = (() => { try { const u = new URL(val('#creatorManualLink')); return /^https?:$/.test(u.protocol) ? u.toString() : ''; } catch { return ''; } })();
+    let image = '';
+    if (imageUrl) image = /(^|\.)biovicta\.ro$/i.test(imageUrl.hostname) ? productImageProxy(imageUrl.toString()) : imageUrl.toString();
+    commitProduct({
+      url: linkUrl, name, description: val('#creatorManualDesc'), image,
+      price, compareAt: price, discount: 0,
+      currency: val('#creatorManualCurrency') || 'RON',
+      slug: productSlugClient(name)
+    });
+    manualForm.reset();
   });
   wrap.querySelector('#creatorCancel')?.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -4438,14 +4533,9 @@ function createAddToCollectionPanel() {
   wrap.querySelector('#creatorApprove')?.addEventListener('click', (e) => {
     e.stopPropagation();
     if (!scraped) return;
-    const targetColId = brandState._shopAddTargetCollectionId || '';
-    const targetCol = (shopCollectionsEnsure() || []).find(c => c && c.id === targetColId);
-    window.SPINE_SHOP?.addScrapedProduct(scraped, targetColId);
-    if (preview) preview.style.display = 'none';
-    if (viewBtn) viewBtn.style.display = '';
-    setMsg(`“${scraped.name}” added to ${targetCol ? '“' + targetCol.name + '”' : 'the collection'}.`);
+    const product = scraped;
     scraped = null;
-    if (typeof renderShopView === 'function') renderShopView();
+    commitProduct(product);
   });
   viewBtn?.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -5028,7 +5118,8 @@ function renderSpineBuilder() {
       };
       // Editing a page must update it in place; without slug every save
       // created another page (and could hit the free-page limit).
-      if (brandState.slug) payload.slug = brandState.slug;
+      const editSlug = brandState.slug || brandState.mdFile || brandState._previewTarget || '';
+      if (editSlug) payload.slug = editSlug;
       const { data, base } = await postBrandApp(payload);
       brandState.slug = data.file;
       brandState.mdFile = data.mdFile;
@@ -5650,6 +5741,9 @@ function openAuthModal(mode = 'login', focusPlugin) {
   const userEl = document.getElementById('authUsername');
   const userHint = document.getElementById('authUsernameHint');
   const userSave = document.getElementById('authUsernameSave');
+  const idGrid = document.getElementById('authIdentityGrid');
+  const userCol = document.getElementById('authUsernameCol');
+  const emailCol = document.getElementById('authEmailCol');
   const proBox = document.getElementById('proUpgrade');
   const pluginsPanel = document.getElementById('pluginsPanel');
   if (msg) { msg.textContent = ''; msg.style.color = 'var(--muted)'; }
@@ -5663,6 +5757,9 @@ function openAuthModal(mode = 'login', focusPlugin) {
     if (title) title.textContent = 'Your account';
     if (subtitle) { subtitle.style.display = ''; subtitle.textContent = `${spineMember.fullName} · ${spineMember.email} · ${spineMember.appCount || 0}/${spineMember.maxApps || 1} Pages${spineMember.plan === 'pro' ? ' PRO' : ''}`; }
     [reg, emailEl, pwd, emailLabel, pwdLabel, submit, sw].forEach(el => { if (el) el.style.display = 'none'; });
+    if (userCol) userCol.style.display = '';
+    if (emailCol) emailCol.style.display = 'none';
+    if (idGrid) idGrid.style.gridTemplateColumns = '1fr';
     if (userEl) {
       userEl.value = spineMember.username || memberLogin(spineMember);
       userEl.disabled = !spineMember.usernameEditable;
@@ -5683,7 +5780,7 @@ function openAuthModal(mode = 'login', focusPlugin) {
           if (!res.ok || !data.ok) throw new Error(data.error || 'toggle_failed');
           spineApiReadInvalidate();
           const pluginMsg = document.getElementById('pluginsMsg');
-          if (pluginMsg) pluginMsg.textContent = `${id} ${enabled ? 'on' : 'off'} · saved to ${data.source}`;
+          if (pluginMsg) pluginMsg.textContent = `${id} ${enabled ? 'on' : 'off'}`;
         }, { mentioned: ['proTier', 'inbox'] });
         pluginsPanel.style.display = visible ? '' : 'none';
       }
@@ -5693,6 +5790,15 @@ function openAuthModal(mode = 'login', focusPlugin) {
     if (subtitle) { subtitle.textContent = ''; subtitle.style.display = 'none'; }
     if (reg) reg.style.display = isReg ? '' : 'none';
     [userEl, userHint].forEach(el => { if (el) el.style.display = isReg ? '' : 'none'; });
+    if (userCol) userCol.style.display = isReg ? '' : 'none';
+    if (emailCol) emailCol.style.display = '';
+    if (idGrid) idGrid.style.gridTemplateColumns = isReg ? '1fr 1fr' : '1fr';
+    if (emailLabel) emailLabel.textContent = isReg ? 'Email' : 'Username or email';
+    if (emailEl) {
+      emailEl.type = isReg ? 'email' : 'text';
+      emailEl.autocomplete = isReg ? 'email' : 'username';
+      emailEl.placeholder = isReg ? 'you@example.com' : 'you@example.com or username';
+    }
     if (userEl) {
       userEl.disabled = false;
       userEl.dataset.touched = '';
@@ -5807,11 +5913,12 @@ async function refreshMember() {
 }
 async function submitAuth() {
   const msg = document.getElementById('authMsg');
-  const email = (document.getElementById('authEmail')?.value || '').trim();
+  const identifier = (document.getElementById('authEmail')?.value || '').trim();
   const password = (document.getElementById('authPassword')?.value || '');
   const fullName = (document.getElementById('authFullName')?.value || '').trim();
   if (authMode === 'register' && !fullName) { if (msg) { msg.style.color = 'var(--unpaid)'; msg.textContent = 'Full name is required.'; } return; }
-  if (!email) { if (msg) { msg.style.color = 'var(--unpaid)'; msg.textContent = 'Email is required.'; } return; }
+  if (!identifier) { if (msg) { msg.style.color = 'var(--unpaid)'; msg.textContent = authMode === 'register' ? 'Email is required.' : 'Username or email is required.'; } return; }
+  if (authMode === 'register' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(identifier)) { if (msg) { msg.style.color = 'var(--unpaid)'; msg.textContent = 'A valid email is required.'; } return; }
   if (password.length < 8) { if (msg) { msg.style.color = 'var(--unpaid)'; msg.textContent = 'Password must be at least 8 characters.'; } return; }
   if (msg) { msg.style.color = 'var(--muted)'; msg.textContent = authMode === 'register' ? 'Creating account…' : 'Signing in…'; }
   try {
@@ -5820,8 +5927,8 @@ async function submitAuth() {
       headers: { 'Content-Type': 'application/json' },
       credentials: 'same-origin',
       body: JSON.stringify(authMode === 'register'
-        ? { fullName, email, password, username: (document.getElementById('authUsername')?.value || '').trim() || usernameFromEmail(email) }
-        : { email, password })
+        ? { fullName, email: identifier, password, username: (document.getElementById('authUsername')?.value || '').trim() || usernameFromEmail(identifier) }
+        : { identifier, email: identifier, password })
     });
     const data = await res.json().catch(() => ({}));
     if (data?.verificationRequired) {
@@ -5829,7 +5936,7 @@ async function submitAuth() {
         msg.style.color = 'var(--paid)';
         msg.textContent = data.error === 'email_send_failed'
           ? 'Account created, but confirmation email could not be sent. Try again later.'
-          : `Confirmation email sent to ${data.email || email}. Check your inbox to activate your account.`;
+          : `Confirmation email sent to ${data.email || identifier}. Check your inbox to activate your account.`;
       }
       return;
     }

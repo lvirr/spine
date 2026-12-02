@@ -167,7 +167,8 @@ async function memberLimits() {
   };
 }
 function ownedApps() {
-  return (data.apps || []).filter(a => a.owner === data.member.email);
+  const emails = new Set([data.member?.email, DEMO_MEMBER.email].filter(Boolean).map(e => e.toLowerCase()));
+  return (data.apps || []).filter(a => emails.has(String(a.owner || '').toLowerCase()));
 }
 
 // ---------- Free Biovicta mail scraper (plug-and-play: SPINE_FEATURE_MAIL_SCRAPER=0) ----------
@@ -304,33 +305,101 @@ function metaContent(html, key) {
   }
   return '';
 }
+// Biovicta product scrape. Shared by server.mjs and worker/index.mjs.
+// Error codes returned to client: invalid_url, only_biovicta_ro, not_product_url,
+// blocked (Cloudflare challenge), rate_limited, product_fetch_failed, product_parse_failed.
+const SCRAPE_TTL_MS = 60 * 60 * 1000;
+const scrapeCache = new Map();
+function isBiovictaHost(host) { return /(^|\.)biovicta\.ro$/i.test(String(host || '')); }
+function absoluteHttps(value, base) {
+  if (!value) return '';
+  try {
+    const u = new URL(String(value).trim(), base);
+    if (u.protocol === 'http:') u.protocol = 'https:';
+    return u.protocol === 'https:' ? u.toString() : '';
+  } catch { return ''; }
+}
+function jsonLdProduct(html) {
+  for (const m of String(html).matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+    let data; try { data = JSON.parse(m[1].trim()); } catch { continue; }
+    const nodes = Array.isArray(data) ? data : [data, ...((data && data['@graph']) || [])];
+    for (const node of nodes) {
+      const type = node && node['@type'];
+      if (type === 'Product' || (Array.isArray(type) && type.includes('Product'))) return node;
+    }
+  }
+  return null;
+}
+function firstProductImage(html, base) {
+  for (const m of String(html).matchAll(/<img[^>]+(?:data-src|src)=["']([^"']+\.(?:jpe?g|png|webp)[^"']*)["']/gi)) {
+    if (/logo|icon|sprite|placeholder/i.test(m[1])) continue;
+    const abs = absoluteHttps(decodeEntities(m[1]), base);
+    if (abs) return abs;
+  }
+  return '';
+}
 async function scrapeProductPage(rawUrl) {
   let url;
   try { url = new URL(String(rawUrl || '')); } catch { throw new Error('invalid_url'); }
-  if (url.protocol !== 'https:' || !/(^|\.)biovicta\.ro$/i.test(url.hostname)) throw new Error('only_biovicta_ro');
+  if (url.protocol !== 'https:' || !isBiovictaHost(url.hostname)) throw new Error('only_biovicta_ro');
   if (!/^\/products?\//i.test(url.pathname)) throw new Error('not_product_url');
+  const key = url.toString();
+  const hit = scrapeCache.get(key);
+  if (hit && Date.now() - hit.at < SCRAPE_TTL_MS) return hit.product;
   // Tests can pin the scraper to a served fixture file to avoid the live site
   // (biovicta.ro rate-limits datacenter/automation traffic with 429s).
   const fixturePath = process.env.SPINE_TEST_BIOVICTA_FIXTURE;
   const res = fixturePath
     ? { ok: true, text: async () => fs.readFileSync(fixturePath, 'utf8') }
-    : await fetch(url.toString(), { signal: AbortSignal.timeout(10000), headers: { 'user-agent': UA } });
+    : await fetch(key, {
+        signal: AbortSignal.timeout(10000),
+        headers: { 'user-agent': UA, accept: 'text/html,application/xhtml+xml', 'accept-language': 'ro,en;q=0.8' }
+      });
+  if (res.status === 429) throw new Error('rate_limited');
+  if (res.status === 403 || res.headers?.get('cf-mitigated')) throw new Error('blocked');
   if (!res.ok) throw new Error('product_fetch_failed');
   const html = await res.text();
-  const title = metaContent(html, 'og:title') || decodeEntities((html.match(/<title[^>]*>([^<]+)<\/title>/i) || [])[1]);
-  const name = title.replace(/\s*[|–-]\s*Biovicta.*$/i, '').trim() || 'Biovicta product';
-  const description = metaContent(html, 'og:description') || metaContent(html, 'description');
-  const image = metaContent(html, 'og:image');
-  const price = Number(String(metaContent(html, 'product:price:amount') || '').replace(',', '.')) || 0;
-  const currency = metaContent(html, 'product:price:currency') || 'RON';
+  const ld = jsonLdProduct(html) || {};
+  const offer = Array.isArray(ld.offers) ? (ld.offers[0] || {}) : (ld.offers || {});
+  const titleTag = decodeEntities((html.match(/<title[^>]*>([^<]+)<\/title>/i) || [])[1]);
+  const title = metaContent(html, 'og:title') || ld.name || titleTag;
+  const name = String(title || '').replace(/\s*[|–-]\s*Biovicta.*$/i, '').trim() || 'Biovicta product';
+  const description = metaContent(html, 'og:description') || metaContent(html, 'description') || ld.description || '';
+  const ldImage = Array.isArray(ld.image) ? ld.image[0] : ld.image;
+  const image = absoluteHttps(
+    metaContent(html, 'og:image') || metaContent(html, 'twitter:image') || ldImage, url
+  ) || firstProductImage(html, url);
+  const rawPrice = metaContent(html, 'product:price:amount') || offer.price || '';
+  const price = Number(String(rawPrice).replace(',', '.')) || 0;
+  const currency = metaContent(html, 'product:price:currency') || offer.priceCurrency || 'RON';
   const discountMatch = html.match(/-(\d{1,2})%/);
   const discount = discountMatch ? Number(discountMatch[1]) : 0;
   const compareAt = discount && price ? Math.round((price / (1 - discount / 100)) * 100) / 100 : price;
-  return {
-    url: url.toString(), name, description, image,
+  const product = {
+    url: key, name, description, image,
     price, compareAt, discount, currency,
     slug: productSlug(name)
   };
+  if (!name || name === 'Biovicta product') throw new Error('product_parse_failed');
+  scrapeCache.set(key, { at: Date.now(), product });
+  return product;
+}
+const IMG_PROXY_MAX_BYTES = 8 * 1024 * 1024;
+// Fetch a Biovicta image server-side so the browser never hotlinks biovicta.ro
+// (no Referer leaks, and Cloudflare hotlink rules do not break the preview).
+async function fetchProxyImage(rawUrl) {
+  let u;
+  try { u = new URL(String(rawUrl || '')); } catch { throw new Error('invalid_image_url'); }
+  if (u.protocol !== 'https:' || !isBiovictaHost(u.hostname)) throw new Error('image_host_not_allowed');
+  const res = await fetch(u.toString(), {
+    signal: AbortSignal.timeout(10000),
+    headers: { 'user-agent': UA, accept: 'image/avif,image/webp,image/*,*/*;q=0.8' }
+  });
+  const type = res.headers.get('content-type') || '';
+  if (!res.ok || !/^image\//i.test(type)) throw new Error('image_fetch_failed');
+  const buf = new Uint8Array(await res.arrayBuffer());
+  if (buf.length > IMG_PROXY_MAX_BYTES) throw new Error('image_too_large');
+  return { type, buf };
 }
 
 // Local dev rendering of the existing /shop/<brand>/<slug> product-page route.
@@ -768,6 +837,32 @@ async function handleApi(req, res, url, body, rawBody = null) {
       save();
       return sendJson(res, 201, await memberPayload({ demo: true }));
     }
+    if (action === 'login' && req.method === 'POST') {
+      const raw = String(body.identifier || body.email || body.username || '').trim().toLowerCase();
+      if (!raw) return sendJson(res, 400, { ok: false, error: 'invalid_email' });
+      const isEmail = raw.includes('@');
+      const email = isEmail ? raw : `${usernameFromEmail(raw)}@spine.local`;
+      if (isEmail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+        return sendJson(res, 400, { ok: false, error: 'invalid_email' });
+      }
+      const username = usernameFromEmail(isEmail ? (body.username || raw) : raw);
+      if (!/^[a-z0-9]{3,24}$/.test(username)) {
+        return sendJson(res, 400, { ok: false, error: 'invalid_username' });
+      }
+      const previousUsername = data.member && data.member.username;
+      const same = data.member && (String(data.member.email || '').toLowerCase() === email
+        || String(data.member.username || '').toLowerCase() === username);
+      data.member = {
+        ...(same ? data.member : {}),
+        email,
+        username,
+        createdAt: same ? (data.member.createdAt || new Date().toISOString()) : new Date().toISOString(),
+        usernameEditedAt: same ? (data.member.usernameEditedAt || null) : null
+      };
+      renameDefaultWorkspace(data, previousUsername);
+      save();
+      return sendJson(res, 200, await memberPayload({}));
+    }
     if (action === 'set-username' && req.method === 'POST') {
       if (!usernameRules(data.member).usernameEditable) {
         return sendJson(res, 403, { ok: false, error: 'username_locked' });
@@ -804,14 +899,25 @@ async function handleApi(req, res, url, body, rawBody = null) {
       return sendJson(res, 400, { ok: false, error: err.message || 'scrape_failed' });
     }
   }
+  // Biovicta product image proxy: browser loads /api/img?url=… instead of hotlinking.
+  if (p === '/api/img' && req.method === 'GET') {
+    try {
+      const img = await fetchProxyImage(url.searchParams.get('url'));
+      res.writeHead(200, { ...securityHeaders(), 'Content-Type': img.type, 'Content-Length': img.buf.length, 'Cache-Control': 'public, max-age=86400' });
+      return res.end(img.buf);
+    } catch (err) {
+      return sendJson(res, 400, { ok: false, error: err.message || 'image_failed' });
+    }
+  }
 
   // Local /api/apps so Save & publish can be tested without the upstream 405.
   if (p === '/api/apps' && req.method === 'POST') {
     const source = String(body.md || '');
-    const owner = DEMO_MEMBER.email;
+    const owner = data.member?.email || DEMO_MEMBER.email;
+    const ownerEmails = new Set([owner, DEMO_MEMBER.email].filter(Boolean).map(e => e.toLowerCase()));
     const editKey = String(body.slug || body.file || '');
     const existing = editKey && (data.apps || []).find(a =>
-      a.owner === owner && (a.file === editKey || a.mdFile === editKey));
+      ownerEmails.has(String(a.owner || '').toLowerCase()) && (a.file === editKey || a.mdFile === editKey));
     if (existing) {
       Object.assign(existing, {
         customer: slugFile(body.customer || body.brand || existing.customer),
@@ -870,7 +976,7 @@ async function handleApi(req, res, url, body, rawBody = null) {
     if (url.searchParams.get('list')) {
       const rawCustomer = url.searchParams.get('customer') || '';
       const customer = rawCustomer ? slugFile(rawCustomer) : '';
-      const ownerParam = url.searchParams.get('owner') || DEMO_MEMBER.email;
+      const ownerParam = url.searchParams.get('owner') || data.member?.email || DEMO_MEMBER.email;
       const apps = (data.apps || [])
         .filter(a => (!customer || slugFile(a.customer) === customer) && a.owner === ownerParam)
         .slice().sort((a, b) => (b.ts || 0) - (a.ts || 0))
