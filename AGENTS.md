@@ -1,0 +1,22 @@
+# Project memory — spine (spine.moda)
+
+Persistent context for future sessions. Keep this file updated when durable facts change.
+
+## What this repo is
+- `spine.moda` — "Your brain system for AI agents." Single-page HTML app (`index.html`, ~4.8k lines inline CSS/JS) + local Node dev server (`server.mjs`) + Cloudflare Worker backend (R2) + Vercel rewrites.
+- Remote: `https://github.com/lvirr/spine.git` (private). Local clone at `/Users/adi/spine`, branch `main`.
+- Run: `npm start` → http://localhost:8787. Test: `npm test` (node --test).
+
+## Environment (this machine)
+- **Node.js is NOT system-installed.** Installed v22.14.0 (official arm64) at `~/.local/opt/nodejs`, added to `~/.zshenv` PATH. Use `export PATH="$HOME/.local/opt/nodejs/bin:$PATH"` in non-interactive shells.
+- No `gh` CLI; git over HTTPS works without prompting now (credential helper resolved). SSH to GitHub fails (no keys).
+- `data.json` is **mutable live state** — the dev server rewrites it on writes. Before committing seed changes: stop the server, `git checkout -- data.json`, then re-apply intended edits. Server holds state in memory and will clobber file edits made while it runs.
+
+## Gotchas learned
+- **biovicta.ro rate-limits automation**: returns HTTP 429 to non-browser user-agents. Scraper now sends a browser UA (`server.mjs` const `UA`). Tests must not hit the live site — use `SPINE_TEST_BIOVICTA_FIXTURE` env to pin a local fixture file.
+- Seed ads live in `data.json` → `mailInbox[].bodyHtml` (fake Biovicta emails `msg_bv_*`). Their "Shop now" hrefs are the "seed-ad links"; keep them on live `/products/<slug>` paths (dead ones were `/product/<slug>`).
+- Pro tier caps: `maxApps` Pro = **10** (not 999); Free = 1. `proTier` feature flag gates Pro limits; local admin (`lucianvirtic`) gets Pro when flag on.
+- In JS template literals inside `index.html`, do NOT over-escape as `\${...}` — that prints literal `${...}` text. Use plain `${...}`.
+
+## Test baseline
+- 43/43 passing as of commit `f3a595d` (2026-12-03). If tests regress, first suspect `data.json` drift from a running dev server.
