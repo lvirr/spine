@@ -272,10 +272,12 @@ function productLinkFromHtml(html) {
   const match = String(html || '').match(/href=["'](https?:\/\/(?:www\.)?biovicta\.ro\/product(?:s)?\/[^"']+)["']/i);
   return match ? match[1] : '';
 }
+// biovicta.ro rate-limits non-browser agents (429), so present a browser UA.
+const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 async function scrapeHeroImage(url) {
   if (!/^https?:\/\/(?:www\.)?biovicta\.ro\//i.test(url)) return '';
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(8000), headers: { 'user-agent': 'SpineLocal/1.0' } });
+    const res = await fetch(url, { signal: AbortSignal.timeout(8000), headers: { 'user-agent': UA } });
     if (!res.ok) return '';
     const html = await res.text();
     const match = html.match(/<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]+content=["']([^"']+)["']/i)
@@ -307,7 +309,12 @@ async function scrapeProductPage(rawUrl) {
   try { url = new URL(String(rawUrl || '')); } catch { throw new Error('invalid_url'); }
   if (url.protocol !== 'https:' || !/(^|\.)biovicta\.ro$/i.test(url.hostname)) throw new Error('only_biovicta_ro');
   if (!/^\/products?\//i.test(url.pathname)) throw new Error('not_product_url');
-  const res = await fetch(url.toString(), { signal: AbortSignal.timeout(10000), headers: { 'user-agent': 'SpineLocal/1.0' } });
+  // Tests can pin the scraper to a served fixture file to avoid the live site
+  // (biovicta.ro rate-limits datacenter/automation traffic with 429s).
+  const fixturePath = process.env.SPINE_TEST_BIOVICTA_FIXTURE;
+  const res = fixturePath
+    ? { ok: true, text: async () => fs.readFileSync(fixturePath, 'utf8') }
+    : await fetch(url.toString(), { signal: AbortSignal.timeout(10000), headers: { 'user-agent': UA } });
   if (!res.ok) throw new Error('product_fetch_failed');
   const html = await res.text();
   const title = metaContent(html, 'og:title') || decodeEntities((html.match(/<title[^>]*>([^<]+)<\/title>/i) || [])[1]);

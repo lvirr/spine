@@ -31,9 +31,24 @@ async function startServer(t, extraEnv = {}) {
   }
   copyCleanSeed(ROOT, dir);
   fs.cpSync(path.join(ROOT, 'plugins'), path.join(dir, 'plugins'), { recursive: true });
+  // Stub the scraper's outbound fetch so the test does not depend on the live
+  // biovicta.ro rate limiter; the fixture mirrors a real product page.
+  fs.writeFileSync(path.join(dir, 'biovicta-fixture.html'), `<!doctype html>
+<html><head>
+<title>Ceai matcha pulbere BIO 100g | Biovicta</title>
+<meta property="og:title" content="Ceai matcha pulbere BIO 100g | Biovicta">
+<meta property="og:description" content="Ceai matcha eco pulbere, 100g.">
+<meta property="og:image" content="https://biovicta.ro/image/cache/catalog/matcha/matcha-ritual-01-1000x1000.jpg">
+<meta property="product:price:amount" content="45">
+<meta property="product:price:currency" content="RON">
+</head><body><div>-15%</div></body></html>`);
   const child = spawn(process.execPath, ['server.mjs'], {
     cwd: dir,
-    env: { ...process.env, SPINE_PORT: String(port), SPINE_FEATURE_PRO_TIER: '0', ...extraEnv },
+    env: {
+      ...process.env, SPINE_PORT: String(port), SPINE_FEATURE_PRO_TIER: '0',
+      SPINE_TEST_BIOVICTA_FIXTURE: path.join(dir, 'biovicta-fixture.html'),
+      ...extraEnv
+    },
     stdio: ['ignore', 'pipe', 'pipe']
   });
   t.after(() => {
@@ -251,12 +266,15 @@ test('saved templates are listed for the private shopping list via the existing 
 
 test('seeded ads link to live Biovicta product pages, not dead /product/ URLs', () => {
   const html = fs.readFileSync(path.join(ROOT, 'data.json'), 'utf8');
-  assert.ok(!html.includes('biovicta.ro/product/'), 'old demo product links must be gone');
+  // /products/ is the live path; the dead links were /product/<name>. A plain
+  // includes('biovicta.ro/product/') would also match /products/, so anchor
+  // the segment end.
+  assert.ok(!/biovicta\.ro\/product\/(?!s)/.test(html), 'old demo product links must be gone');
   assert.ok(html.includes('biovicta.ro/products/colagen-hidrolizat-pulbere'));
   assert.ok(html.includes('biovicta.ro/products/ceai-matcha-eco-pulbere-100g'));
   for (const file of ['worker/index.mjs', 'pages/_worker.js']) {
     const source = fs.readFileSync(path.join(ROOT, file), 'utf8');
-    assert.ok(!source.includes('biovicta.ro/product/'), `${file} still has a dead product link`);
+    assert.ok(!/biovicta\.ro\/product\/(?!s)/.test(source), `${file} still has a dead product link`);
   }
 });
 

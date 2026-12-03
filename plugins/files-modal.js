@@ -40,7 +40,7 @@
           const assetsHeading = ctx.document && ctx.document.getElementById ? ctx.document.getElementById('assetsList')?.previousElementSibling : null;
           if (!apps.length) {
             if (assetsHeading && assetsHeading.tagName === 'H4') assetsHeading.textContent = 'Assets';
-            list.innerHTML = '<li><span>No published pages yet for this workspace.</span><small></small></li>';
+            list.innerHTML = '<li><span>No published app files yet for this workspace.</span><small></small></li>';
             return true;
           }
           if (assetsHeading && assetsHeading.tagName === 'H4') assetsHeading.textContent = 'Customer assets';

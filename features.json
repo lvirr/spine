@@ -9,13 +9,11 @@
       "display": false
     },
     "proTier": {
-      "enabled": false,
+      "enabled": true,
       "tier": "pro",
       "label": "Pro tier preview",
       "description": "Local-only Pro limits and upgrade demo; no billing or live account changes.",
-      "display": true,
-      "updatedAt": "2026-12-01T03:02:14.307Z",
-      "updatedBy": "local-operator"
+      "display": true
     },
     "modalA11y": {
       "enabled": true,

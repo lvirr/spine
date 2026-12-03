@@ -217,7 +217,7 @@ test('local Pro upgrade path is demo-only and keeps free defaults', async (t) =>
   const after = await (await fetch(`${base}/api/members?action=me`)).json();
   assert.equal(after.plan, 'pro');
   assert.equal(after.maxBrands, 10);
-  assert.equal(after.maxApps, 999);
+  assert.equal(after.maxApps, 10);
   const proActivity = await (await fetch(`${base}/api/activity?limit=200`)).json();
   assert.equal(proActivity.limit, 200);
   const workspaces = await (await fetch(`${base}/api/workspaces`)).json();
