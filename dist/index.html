@@ -26,7 +26,7 @@
   html, body { margin: 0; padding: 0; }
   body {
     min-height: 100vh;
-    font-family: 'Roboto', -apple-system, "Segoe UI", Arial, sans-serif;
+    font-family: -apple-system, "Segoe UI", Arial, sans-serif;
     font-weight: 300;
     color: var(--text);
     /* home page background opacity made 4x less (effective image opacity .846 -> .2115; base colour blended more heavily over it) */
@@ -38,6 +38,16 @@
     background-repeat: no-repeat, no-repeat;
     background-size: cover, cover;
     overflow-x: hidden;
+  }
+  body.layout-flat {
+    font-family: 'Roboto', -apple-system, "Segoe UI", Arial, sans-serif;
+    background: #f5f7fb;
+    color: #1f2937;
+    --text: #1f2937;
+    --muted: #6b7280;
+    --neon: #4f46e5;
+    --neon2: #2563eb;
+    --bg: #f5f7fb;
   }
   #app { max-width: 1180px; margin: 0 auto; padding: 24px 18px 40px; }
   /* ── Spine brand logo header ── */
@@ -230,8 +240,25 @@
     z-index: 0;
     pointer-events: none;
   }
+  .agent-card__icon-thumb {
+    display: none;
+    place-items: center;
+    width: 96px;
+    max-width: 42%;
+    aspect-ratio: 1 / 1;
+    border-radius: 18px;
+    background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--accent, var(--neon2)) 28%, rgba(255,255,255,.10)), rgba(10,5,18,.18) 72%);
+    border: 1px solid color-mix(in srgb, var(--accent, var(--neon2)) 35%, rgba(255,255,255,.12));
+    color: var(--accent, var(--neon2));
+    overflow: hidden;
+    filter: drop-shadow(0 8px 18px rgba(0,0,0,.35));
+  }
+  .agent-card__icon-thumb svg { width: 72%; height: 72%; display:block; }
   .agent-card:not(.open) .agent-card__thumb { display: block; }
+  .agent-card:not(.open) .agent-card__icon-thumb { display: grid; }
   .agent-card.open .agent-card__thumb { display: none; }
+  body[data-theme="spine"] .agent-card__thumb,
+  body[data-theme="spine"] .agent-card__icon-thumb { display: none !important; }
   .agent-card[data-agent="spine"]:not(.open) .agent-card__thumb,
   .agent-card[data-agent="booki"]:not(.open) .agent-card__thumb,
   .agent-cards.round-cards .agent-card[data-agent="shopi"]:not(.open) .agent-card__thumb,
@@ -929,6 +956,93 @@
   }
   .agent-slider.is-3d .agent-card:not(.open) .agent-card__body { display: none; }
   .agent-slider.is-3d .agent-card.open .agent-card__body { display: block; }
+  /* ── Flat layout (left sidebar + content) ── */
+  body.layout-flat #app { max-width: 100%; margin: 0; padding: 0; min-height: 100vh; display: grid; grid-template-columns: 280px minmax(0,1fr); }
+  body.layout-flat.flat-sidebar-collapsed #app { grid-template-columns: 76px minmax(0,1fr); }
+  body.layout-flat header { display: none; }
+  body.layout-flat .flat-sidebar { display: flex; flex-direction: column; gap: 16px; padding: 18px 14px; border-right: 1px solid #e5e7eb; background: #ffffff; position: sticky; top: 0; align-self: start; min-height: 100vh; }
+  body.layout-flat .flat-main { min-width: 0; padding: 28px 28px 40px; }
+  body.layout-flat .stage { height: auto; min-height: 0; overflow: visible; border-radius: 0; background: transparent; }
+  body.layout-flat #p5stage,
+  body.layout-flat .core-btn,
+  body.layout-flat .ring,
+  body.layout-flat .theme-picker,
+  body.layout-flat .slide-desc,
+  body.layout-flat .slider-nav,
+  body.layout-flat .slider-meta { display: none !important; }
+  body.layout-flat .agent-slider,
+  body.layout-flat .agent-slider:not(.is-3d),
+  body.layout-flat .agent-slider.is-3d { position: relative; inset: auto; pointer-events: auto; perspective: none; overflow: visible; }
+  body.layout-flat .agent-cards,
+  body.layout-flat .agent-slider:not(.is-3d) .agent-cards,
+  body.layout-flat .agent-slider.is-3d .agent-cards.slider-3d { position: relative !important; inset: auto !important; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; align-items: start; pointer-events: auto; transform: none !important; }
+  body.layout-flat .agent-card { position: relative !important; left: auto !important; top: auto !important; width: auto !important; height: auto !important; max-height: none !important; transform: none !important; opacity: 1 !important; overflow: visible !important; pointer-events: auto; background: #ffffff; border: 1px solid #e5e7eb; border-radius: 16px; box-shadow: 0 1px 2px rgba(15,23,42,.04), 0 8px 24px rgba(15,23,42,.04); padding: 18px; cursor: pointer; }
+  body.layout-flat .agent-card.open { cursor: default; }
+  body.layout-flat .agent-card:hover { border-color: #cbd5e1; box-shadow: 0 8px 24px rgba(15,23,42,.08); outline: none; }
+  body.layout-flat .agent-card__head { position: static; flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px; text-align: left; margin: 0 0 8px 0; pointer-events: auto; }
+  body.layout-flat .agent-card__avatar { width: 36px; height: 36px; }
+  body.layout-flat .agent-card__name { color: #111827; font-size: 1rem; }
+  body.layout-flat .agent-card__desc { color: #4b5563; margin-top: 0; margin-bottom: 12px; text-align: left; padding-right: 0; min-height: 0; font-size: .88rem; line-height: 1.45; }
+  body.layout-flat .agent-card__body { color: #374151; opacity: 1; overflow: visible; transition: none; display: none; }
+  body.layout-flat .agent-card.open .agent-card__body { display: block; }
+  body.layout-flat .agent-card .inbox-widget { display:none !important; }
+  body.layout-flat .agent-card__thumb { position: static; width: 100%; max-height: 120px; object-fit: cover; border-radius: 10px; margin: 0 0 10px 0; opacity: 1; }
+  body.layout-flat .agent-cards.has-open { grid-template-columns: minmax(0, 1fr); }
+  body.layout-flat .agent-cards.has-open .agent-card:not(.open) { display: none !important; }
+  body.layout-flat .agent-card.open { box-shadow: 0 0 0 2px #c7d2fe, 0 8px 24px rgba(15,23,42,.08); grid-column: 1 / -1; }
+  @media (max-width: 900px) { body.layout-flat .agent-card.open { grid-column: 1 / -1; } }
+  body.layout-flat .agent-card .btn, body.layout-flat .agent-card .mini, body.layout-flat .flat-side-btn, body.layout-flat .flat-nav__item, body.layout-flat .flat-theme-item {
+    font-family: 'Roboto', -apple-system, "Segoe UI", Arial, sans-serif;
+  }
+  body.layout-flat .agent-card .btn { background: #4f46e5; color: #fff; border: none; box-shadow: none; }
+  body.layout-flat .agent-card .btn:hover { filter: none; background: #4338ca; }
+  body.layout-flat .agent-card .mini { background: #f8fafc; color: #374151; border: 1px solid #d1d5db; }
+  body.layout-flat .agent-card .mini:hover { border-color: #6366f1; color: #3730a3; }
+  body.layout-flat .agent-card .output, body.layout-flat .agent-card input, body.layout-flat .agent-card select, body.layout-flat .agent-card textarea {
+    background: #f8fafc; color: #1f2937; border: 1px solid #d1d5db;
+  }
+  body.layout-flat .agent-card .output { color: #374151; }
+  .flat-sidebar { display: none; }
+  .flat-brand { display:flex; align-items:center; gap:10px; }
+  .flat-collapse-btn { width:40px; height:40px; border-radius:10px; border:1px solid #e5e7eb; background:#fff; color:#374151; display:grid; place-items:center; cursor:pointer; flex:none; }
+  .flat-collapse-btn:hover { border-color:#c7d2fe; color:#4338ca; background:#f8faff; }
+  .flat-brand__title { font-size: 1.4rem; line-height:1; font-weight: 700; color:#111827; letter-spacing:-.02em; }
+  .flat-brand__sub { font-size:.78rem; color:#6b7280; margin-top:4px; }
+  .flat-sidebar__label { font-size:.7rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:#6b7280; margin:0 0 8px 4px; }
+  .flat-nav, .flat-theme-list, .flat-sidebar__workspace { display:flex; flex-direction:column; gap:6px; }
+  .flat-nav__item, .flat-theme-item, .flat-side-btn { width:100%; display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:10px; border:1px solid transparent; background:transparent; color:#374151; cursor:pointer; text-align:left; font-size:.92rem; }
+  .flat-nav__item:hover, .flat-theme-item:hover, .flat-side-btn:hover { background:#f3f4f6; }
+  .flat-nav__item.is-active, .flat-theme-item.is-active { background:#eef2ff; color:#3730a3; border-color:#c7d2fe; }
+  .flat-item__icon { width:20px; height:20px; display:inline-grid; place-items:center; flex:none; font-size:13px; color:#6366f1; }
+  .flat-nav__icon { width:28px; height:28px; border-radius:8px; object-fit:cover; background:#eef2ff; flex:none; }
+  .flat-nav__icon-svg { display:grid; place-items:center; color:#4f46e5; }
+  .flat-nav__icon-svg svg { width:22px; height:22px; display:block; }
+  .flat-nav__item .flat-item__icon { width:28px; height:28px; }
+  .flat-auth-row { display:flex; flex-direction:column; gap:8px; }
+  .flat-member-name { font-size:.8rem; color:#4b5563; padding:0 6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .flat-workspace-picker { display:flex; align-items:center; gap:10px; padding:8px 10px; border:1px solid #e5e7eb; border-radius:10px; background:#fafafa; }
+  .flat-workspace-picker select { width:100%; min-width:0; border:none; background:transparent; color:#374151; font:inherit; padding:0; }
+  body.layout-flat.flat-sidebar-collapsed .flat-brand__text,
+  body.layout-flat.flat-sidebar-collapsed .flat-sidebar__label,
+  body.layout-flat.flat-sidebar-collapsed .flat-item__label,
+  body.layout-flat.flat-sidebar-collapsed .flat-member-name,
+  body.layout-flat.flat-sidebar-collapsed .flat-workspace-picker select { display:none; }
+  body.layout-flat.flat-sidebar-collapsed .flat-sidebar { padding:16px 10px; align-items:center; }
+  body.layout-flat.flat-sidebar-collapsed .flat-nav__item,
+  body.layout-flat.flat-sidebar-collapsed .flat-theme-item,
+  body.layout-flat.flat-sidebar-collapsed .flat-side-btn,
+  body.layout-flat.flat-sidebar-collapsed .flat-workspace-picker { justify-content:center; padding:10px; width:52px; }
+  body.layout-flat.flat-sidebar-collapsed .flat-collapse-btn svg { transform: rotate(180deg); }
+  @media (max-width: 900px) {
+    body.layout-flat #app, body.layout-flat.flat-sidebar-collapsed #app { grid-template-columns: 76px minmax(0,1fr); }
+    body.layout-flat .flat-main { padding: 18px 14px 28px; }
+  }
+  @media (max-width: 640px) {
+    body.layout-flat #app, body.layout-flat.flat-sidebar-collapsed #app { grid-template-columns: 64px minmax(0,1fr); }
+    body.layout-flat .flat-sidebar { padding: 12px 6px; }
+    body.layout-flat.flat-sidebar-collapsed .flat-sidebar { padding: 12px 6px; }
+    body.layout-flat .flat-nav__item, body.layout-flat .flat-theme-item, body.layout-flat .flat-side-btn, body.layout-flat .flat-workspace-picker { width: 44px; padding: 9px; }
+  }
   .slider-nav {
     position: absolute; top: 50%; transform: translateY(-50%);
     width: 42px; height: 42px; border-radius: 999px;
@@ -1032,6 +1146,39 @@
     </div>
   </header>
 
+  <aside class="flat-sidebar" id="flatSidebar" aria-label="Sidebar">
+    <div class="flat-sidebar__top">
+      <div class="flat-brand">
+        <button type="button" class="flat-collapse-btn" id="flatCollapseBtn" aria-label="Collapse sidebar" aria-expanded="true" title="Collapse sidebar">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 18l-6-6 6-6M9 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="flat-brand__text">
+          <div class="flat-brand__title">spine</div>
+          <div class="flat-brand__sub">agent workspace</div>
+        </div>
+      </div>
+    </div>
+    <nav class="flat-nav" id="flatNav" aria-label="Agents"></nav>
+    <div class="flat-sidebar__section">
+      <div class="flat-sidebar__label">Workspace</div>
+      <div class="flat-sidebar__workspace">
+        <div class="workspace-picker flat-workspace-picker" id="flatWorkspacePicker" style="display:none;">
+          <span class="flat-item__icon" aria-hidden="true">◎</span>
+          <select id="flatWorkspaceSelect" aria-label="Active client workspace"></select>
+        </div>
+        <div class="flat-auth-row">
+          <span class="flat-member-name" id="flatMemberName" style="display:none;"></span>
+          <button class="flat-side-btn" id="flatAuthBtn" type="button"><span class="flat-item__icon" aria-hidden="true">↪</span><span class="flat-item__label">Sign in</span></button>
+          <button class="flat-side-btn" id="flatLogoutBtn" type="button" style="display:none;"><span class="flat-item__icon" aria-hidden="true">↩</span><span class="flat-item__label">Log out</span></button>
+        </div>
+      </div>
+    </div>
+    <div class="flat-sidebar__section">
+      <div class="flat-sidebar__label">Layout</div>
+      <div class="flat-theme-list" id="flatThemeList"></div>
+    </div>
+  </aside>
+  <div class="flat-main" id="flatMain">
   <div class="stage" id="stage">
     <div id="p5stage"></div>
     <button class="core-btn" id="coreBtn" aria-label="Spine core"></button>
@@ -1060,6 +1207,7 @@
   </div>
 
   <div class="slide-desc" id="slideDesc"></div>
+  </div>
 
 </div>
 
@@ -1199,17 +1347,21 @@ function windowResized() {
 // Add a theme here and it appears in the top-right picker automatically.
 const THEMES = {
   waves: { label: 'waves', draw: drawWaves },
-  spine: { label: 'spine', draw: drawSpine }
+  spine: { label: 'spine', draw: drawSpine },
+  flat:  { label: 'flat', draw: null }
 };
 let currentTheme = 'waves';
 try { currentTheme = localStorage.getItem('spineTheme') || 'waves'; } catch (e) {}
 if (!THEMES[currentTheme]) currentTheme = 'waves';
 
+function isFlatTheme() { return currentTheme === 'flat'; }
+
 function draw() {
+  if (isFlatTheme()) { noLoop(); return; }
   clear();
   colorMode(RGB, 255);
   const theme = THEMES[currentTheme];
-  if (theme) theme.draw();
+  if (theme && typeof theme.draw === 'function') theme.draw();
   drawSpineAnnotations();
 }
 
@@ -1336,14 +1488,99 @@ function closeThemeMenu() {
   themeMenu.classList.remove('open');
   themeBtn.setAttribute('aria-expanded', 'false');
 }
+function readFlatSidebarCollapsed() {
+  try { return localStorage.getItem('spineFlatSidebarCollapsed') === '1'; } catch (e) { return false; }
+}
+function setFlatSidebarCollapsed(collapsed, persist) {
+  document.body.classList.toggle('flat-sidebar-collapsed', !!collapsed);
+  const btn = document.getElementById('flatCollapseBtn');
+  if (btn) {
+    btn.setAttribute('aria-expanded', String(!collapsed));
+    btn.title = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
+    btn.setAttribute('aria-label', collapsed ? 'Expand sidebar' : 'Collapse sidebar');
+  }
+  if (persist) { try { localStorage.setItem('spineFlatSidebarCollapsed', collapsed ? '1' : '0'); } catch (e) {} }
+}
+function applyThemeMode() {
+  const flat = isFlatTheme();
+  document.body.classList.toggle('layout-flat', flat);
+  setFlatSidebarCollapsed(flat ? readFlatSidebarCollapsed() : false, false);
+  const stage = document.getElementById('p5stage');
+  if (stage) stage.style.display = flat ? 'none' : '';
+  const core = document.getElementById('coreBtn');
+  if (core) core.style.display = flat ? 'none' : '';
+  const ring = document.getElementById('ring');
+  if (ring) ring.style.display = flat ? 'none' : '';
+  if (flat) {
+    try { noLoop(); } catch (e) {}
+  } else {
+    try { loop(); } catch (e) {}
+  }
+  renderFlatSidebar();
+}
+function renderFlatSidebar() {
+  const nav = document.getElementById('flatNav');
+  if (nav) {
+    nav.innerHTML = SPINE_GROUPS.map((g, i) => {
+      const key = g.key || g.name.toLowerCase();
+      const icon = `<span class="flat-nav__icon flat-nav__icon-svg" aria-hidden="true">${roboSVG(key)}</span>`;
+      const active = i === sliderIndex ? ' is-active' : '';
+      return `<button type="button" class="flat-nav__item${active}" data-flat-agent="${i}" title="${escCard(g.name)}"><span class="flat-item__icon" aria-hidden="true">${icon}</span><span class="flat-item__label">${escCard(g.name)}</span></button>`;
+    }).join('');
+    nav.querySelectorAll('[data-flat-agent]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const i = Number(btn.dataset.flatAgent);
+        if (Number.isFinite(i)) openAgentByIndex(i);
+        renderFlatSidebar();
+      });
+    });
+  }
+  const themes = document.getElementById('flatThemeList');
+  if (themes) {
+    themes.innerHTML = Object.entries(THEMES).map(([key, t]) => `
+      <button type="button" class="flat-theme-item${key === currentTheme ? ' is-active' : ''}" data-flat-theme="${escapeAttr(key)}" title="${escCard(t.label)}">
+        <span class="flat-item__icon" aria-hidden="true">◐</span><span class="flat-item__label">${escCard(t.label)}</span>
+      </button>`).join('');
+    themes.querySelectorAll('[data-flat-theme]').forEach(btn => {
+      btn.addEventListener('click', () => setTheme(btn.dataset.flatTheme));
+    });
+  }
+  syncFlatAuthUI();
+}
+function syncFlatAuthUI() {
+  const name = document.getElementById('memberName');
+  const auth = document.getElementById('memberAuthBtn');
+  const logout = document.getElementById('memberLogoutBtn');
+  const wsWrap = document.getElementById('workspacePicker');
+  const wsSel = document.getElementById('workspaceSelect');
+  const flatName = document.getElementById('flatMemberName');
+  const flatAuth = document.getElementById('flatAuthBtn');
+  const flatLogout = document.getElementById('flatLogoutBtn');
+  const flatWsWrap = document.getElementById('flatWorkspacePicker');
+  const flatWsSel = document.getElementById('flatWorkspaceSelect');
+  if (flatName) { flatName.textContent = name ? name.textContent : ''; flatName.style.display = (name && name.style.display !== 'none' && name.textContent) ? '' : 'none'; }
+  if (flatAuth) {
+    const label = flatAuth.querySelector('.flat-item__label');
+    if (label) label.textContent = auth ? auth.textContent : 'Sign in';
+    flatAuth.title = auth ? auth.textContent : 'Sign in';
+  }
+  if (flatLogout) flatLogout.style.display = (logout && logout.style.display !== 'none') ? '' : 'none';
+  if (flatWsWrap) flatWsWrap.style.display = (wsWrap && wsWrap.style.display !== 'none') ? '' : 'none';
+  if (flatWsSel && wsSel && flatWsSel.innerHTML !== wsSel.innerHTML) flatWsSel.innerHTML = wsSel.innerHTML;
+  if (flatWsSel && wsSel) flatWsSel.value = wsSel.value;
+}
+
 function setTheme(key) {
   if (!THEMES[key]) return;
   currentTheme = key;
+  document.body.dataset.theme = key;
   try { localStorage.setItem('spineTheme', key); } catch (e) {}
   themeLabel.textContent = THEMES[key].label;
   renderThemeMenu();
   closeThemeMenu();
+  applyThemeMode();
   layoutCards(false);
+  renderFlatSidebar();
 }
 themeBtn.addEventListener('click', (e) => {
   e.stopPropagation();
@@ -1353,7 +1590,17 @@ themeBtn.addEventListener('click', (e) => {
 });
 document.addEventListener('click', closeThemeMenu);
 themeLabel.textContent = THEMES[currentTheme].label;
+document.body.dataset.theme = currentTheme;
 renderThemeMenu();
+document.getElementById('flatCollapseBtn')?.addEventListener('click', () => {
+  const collapsed = !document.body.classList.contains('flat-sidebar-collapsed');
+  setFlatSidebarCollapsed(collapsed, true);
+});
+const _flatWsSelInit = document.getElementById('flatWorkspaceSelect');
+if (_flatWsSelInit) _flatWsSelInit.addEventListener('change', async (e) => {
+  const main = document.getElementById('workspaceSelect');
+  if (main) { main.value = e.target.value; main.dispatchEvent(new Event('change')); }
+});
 
 // ---------- Agent cards (DOM, expandable) ----------
 const stageEl = document.getElementById('stage');
@@ -1529,7 +1776,7 @@ function agentAvatarHTML(kind) {
 
 function agentFeatureImage(kind) {
   if (kind === 'shopi' || kind === 'brandi' || kind === 'marki') {
-    return `<img class="agent-card__thumb agent-card__feature" src="templates/avatars/${kind}.png" alt="${escCard(kind)} avatar">`;
+    return `<div class="agent-card__thumb agent-card__feature agent-card__icon-thumb" aria-hidden="true">${roboSVG(kind)}</div>`;
   }
   return '';
 }
@@ -1602,18 +1849,19 @@ async function openCustomerAppFrame() {
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('open'));
   if (typeof slideDesc !== 'undefined') slideDesc.innerHTML = '';
 
+  brandState.brandName = name;
   if (!target) {
     brandState._previewTarget = '';
-    brandState.brandName = name;
-    brandState.step = 'app';
-    openBrandModal(BRANDI_MENU.indexOf('PAGE'));
+    brandState.step = 'builder';
+    openBrandModal(BRANDI_MENU.indexOf('CREATOR'));
     return;
   }
   brandState._previewTarget = target;
   brandState._previewName = name;
   brandState.slug = target;
-  brandState.step = 'app';
-  openBrandModal(BRANDI_MENU.indexOf('PAGE'));
+  try { await bootstrapEdit(target); return; } catch (err) { console.warn(err); }
+  brandState.step = 'builder';
+  openBrandModal(BRANDI_MENU.indexOf('CREATOR'));
 }
 
 
@@ -1663,10 +1911,27 @@ function sectionContent(key) {
 </div>
 <div class="output">Channels: chat-quiz · voice call<br>live meeting</div>`,
     brandi: `<div style="display:flex;flex-direction:column;flex:1 1 auto;min-height:240px;gap:6px;">
-<div style="font-size:.62rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);">Quiz brief · read-only</div>
-<textarea id="chatFile" readonly aria-readonly="true" title="Quiz brief (read-only)" placeholder="Quiz brief (read-only)…" style="flex:1 1 auto;min-height:180px;height:100%;resize:vertical;">${escCard(brandState.transcript||'')}</textarea>
+<div style="font-size:.62rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);">Quiz brief</div>
+<textarea id="chatFile" readonly aria-readonly="true" title="Quiz brief" placeholder="Quiz brief…" style="flex:1 1 auto;min-height:180px;height:100%;resize:vertical;">${escCard(brandState.transcript||'')}</textarea>
 </div>`,
-    marki: `<h4 style="margin:12px 0 6px;font-size:.72rem;text-transform:uppercase;letter-spacing:.9px;color:var(--neon2);">Instagram / Meta campaign</h4>
+    marki: `<div style="border:1px solid rgba(94,231,255,.32);border-radius:10px;padding:10px;margin-bottom:10px;background:rgba(94,231,255,.05);">
+  <div style="font-size:.72rem;color:var(--neon2);font-weight:700;">ADD TO COLLECTION</div>
+  <div style="font-size:.66rem;color:var(--muted);margin:3px 0 7px;">Sync a Biovicta product URL to scrape its hero image, description, price and discount.</div>
+  <div class="row" style="gap:6px;flex-wrap:wrap;">
+    <input id="marketProductUrl" type="url" placeholder="https://biovicta.ro/products/…" style="flex:1;min-width:150px;font-size:.7rem;">
+    <button type="button" class="mini" id="marketSyncBtn" title="Sync biovicta" aria-label="Sync biovicta">🔄 SYNC BIOVICTA</button>
+  </div>
+  <div id="marketScrapeMsg" style="font-size:.68rem;color:var(--paid);margin-top:6px;"></div>
+  <div id="marketProductPreview" style="display:none;border:1px solid rgba(57,255,136,.3);border-radius:10px;padding:8px;margin-top:8px;background:rgba(57,255,136,.04);">
+    <div id="marketPreviewImage" style="height:96px;border-radius:8px;background-size:cover;background-position:center;background-color:rgba(255,255,255,.05);"></div>
+    <div id="marketPreviewBody" style="font-size:.7rem;margin:6px 0;"></div>
+    <div class="row" style="gap:6px;">
+      <button type="button" class="mini" id="marketApprove" style="border-color:var(--paid);color:var(--paid);">APPROVE</button>
+      <button type="button" class="mini" id="marketCancel">CANCEL</button>
+    </div>
+  </div>
+</div>
+<h4 style="margin:12px 0 6px;font-size:.72rem;text-transform:uppercase;letter-spacing:.9px;color:var(--neon2);">Instagram / Meta campaign</h4>
 <div class="templates" id="templates"></div>
 <div class="row">
   <label>Budget/day</label>
@@ -1913,6 +2178,29 @@ function goToSlide(i, opts = {}) {
 
 function layoutCards(instant) {
   if (!cardEls.length) return;
+  if (isFlatTheme()) {
+    stageEl.style.height = '';
+    agentCardsEl.classList.remove('spine-single', 'round-cards', 'slider-3d', 'inline-head');
+    agentCardsEl.classList.toggle('has-open', openCard !== -1);
+    const slider = document.getElementById('agentSlider');
+    if (slider) slider.classList.remove('is-3d');
+    cardEls.forEach((el) => {
+      el.classList.remove('is-active', 'is-side', 'is-hidden', 'no-anim');
+      el.style.left = '';
+      el.style.top = '';
+      el.style.width = '';
+      el.style.height = '';
+      el.style.maxHeight = '';
+      el.style.overflow = '';
+      el.style.opacity = '';
+      el.style.zIndex = '';
+      el.style.transform = '';
+      const actions = el.querySelector('.actions');
+      if (actions) { actions.style.overflow = ''; actions.style.maxHeight = ''; }
+    });
+    return;
+  }
+  agentCardsEl.classList.remove('has-open');
   const singleColumn = currentTheme === 'spine' && (stageEl.clientWidth || 600) < (1180 - 18 * 2) / 2;
   if (!singleColumn) stageEl.style.height = '';
   agentCardsEl.classList.toggle('spine-single', singleColumn);
@@ -2036,9 +2324,35 @@ function layoutCards(instant) {
   updateSliderMeta();
 }
 
+function openAgentByIndex(index) {
+  sliderIndex = ((index % SPINE_GROUPS.length) + SPINE_GROUPS.length) % SPINE_GROUPS.length;
+  if (isFlatTheme()) {
+    // In flat mode just open the selected card.
+    if (openCard === sliderIndex) {
+      // keep it open; scroll into view
+    } else {
+      if (openCard !== -1) {
+        cardEls[openCard].classList.remove('open');
+        const prev = document.querySelector('[data-panel="' + SPINE_GROUPS[openCard].key + '"]');
+        if (prev) prev.classList.remove('open');
+      }
+      openCard = sliderIndex;
+      if (cardEls[openCard]) cardEls[openCard].classList.add('open');
+      const panel = document.querySelector('[data-panel="' + SPINE_GROUPS[openCard].key + '"]');
+      if (panel) panel.classList.add('open');
+    }
+    renderFlatSidebar();
+    layoutCards(false);
+    const card = cardEls[sliderIndex];
+    if (card) card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    return;
+  }
+  goToSlide(sliderIndex);
+}
+
 function toggleCard(gi) {
   const slider = document.getElementById('agentSlider');
-  if (slider && slider.classList.contains('is-3d') && gi !== sliderIndex && openCard !== gi) {
+  if (!isFlatTheme() && slider && slider.classList.contains('is-3d') && gi !== sliderIndex && openCard !== gi) {
     goToSlide(gi);
     return;
   }
@@ -2046,6 +2360,9 @@ function toggleCard(gi) {
   if (!wasOpen && !spineMember) {
     openAuthModal('login');
     return;
+  }
+  if (isFlatTheme()) {
+    sliderIndex = gi;
   }
   openCard = wasOpen ? -1 : gi;
   if (!wasOpen) sliderIndex = gi;
@@ -2063,6 +2380,7 @@ function toggleCard(gi) {
   } else {
     slideDesc.innerHTML = '';
   }
+  if (isFlatTheme()) renderFlatSidebar();
 }
 
 function buildAgentCards() {
@@ -2074,17 +2392,15 @@ function buildAgentCards() {
     el.style.setProperty('--accent', `hsl(${g.hue} 90% 62%)`);
     const bodyElAccent = `hsl(${g.hue} 90% 62%)`;
     const thumb = (key === 'spine' || key === 'booki')
-      ? `<img class="agent-card__thumb" src="templates/avatars/${(g.avatar || key)}.png" alt="${escCard(g.name)} avatar">`
+      ? `<div class="agent-card__thumb agent-card__icon-thumb" aria-hidden="true">${roboSVG(key)}</div>`
       : agentFeatureImage(key);
-    const skillBadge = g.skillLabel ? `<span class="skill-badge" title="Powered by ${escCard(g.skillLabel)} skill">${escCard(g.skillLabel)}</span>` : '';
     el.innerHTML = `
       <div class="agent-card__head">
         <span class="agent-card__avatar">${agentAvatarHTML(key)}</span>
         <span class="agent-card__name">${escCard(g.name)}</span>
-        ${skillBadge}
       </div>
       ${thumb}
-      <div class="agent-card__desc">${g.desc.map(escCard).join('<br>')}${skillBadge ? '' : ''}</div>
+      <div class="agent-card__desc">${g.desc.map(escCard).join('<br>')}</div>
       <div class="agent-card__body">${agentBody(key)}</div>
     `;
     const bodyEl = el.querySelector('.agent-card__body');
@@ -2159,14 +2475,19 @@ function buildAgentCards() {
           if (apps[0] && apps[0].file) target = apps[0].file;
         } catch (err) {}
       }
-      if (target) brandState._previewTarget = target;
+      if (target) {
+        brandState._previewTarget = target;
+        brandState.brandName = name;
+        try { await bootstrapEdit(target); return; } catch (err) { console.warn(err); }
+      }
       brandState.brandName = name;
       openCard = -1;
       cardEls.forEach(el2 => el2.classList.remove('open'));
       if (typeof layoutCards === 'function') layoutCards(false);
       document.querySelectorAll('.panel').forEach(p => p.classList.remove('open'));
       if (typeof slideDesc !== 'undefined') slideDesc.innerHTML = '';
-      openBrandModal(BRANDI_MENU.indexOf('PAGE'));
+      brandState.step = 'builder';
+      openBrandModal(BRANDI_MENU.indexOf('CREATOR'));
     });
 
     async function loadSelectedAppTranscript(file) {
@@ -2231,7 +2552,7 @@ function buildAgentCards() {
           pagesMenu.hidden = !pagesMenu.hidden;
           pagesToggle.setAttribute('aria-expanded', String(!pagesMenu.hidden));
         });
-        pagesMenu.addEventListener('click', (e) => {
+        pagesMenu.addEventListener('click', async (e) => {
           e.stopPropagation();
           const item = e.target.closest('.brand__pages-item');
           if (!item) return;
@@ -2244,8 +2565,9 @@ function buildAgentCards() {
             brandState.slug = file;
             const _app = (brandState._apps || []).find(a => a.file === file);
             if (_app && _app.brand) brandState.brandName = _app.brand;
-            if (typeof openBrandModal === 'function') openBrandModal(BRANDI_MENU.indexOf('PAGE'));
-            else if (typeof setBrandiMenu === 'function') setBrandiMenu(BRANDI_MENU.indexOf('PAGE'));
+            try { await bootstrapEdit(file); return; } catch (err) { console.warn(err); }
+            brandState.step = 'builder';
+            if (typeof setBrandiMenu === 'function') setBrandiMenu(BRANDI_MENU.indexOf('CREATOR'));
             return;
           }
           closePages();
@@ -2433,7 +2755,7 @@ if (assetFileInput) assetFileInput.addEventListener('change', () => uploadAssetF
 const brandModal = document.getElementById('brandModal');
 const brandModalBody = document.getElementById('brandModalBody');
 const brandiMenuSlider = document.getElementById('brandiMenuSlider');
-const BRANDI_MENU = ['QUIZ', 'PAGE', 'CREATOR'];
+const BRANDI_MENU = ['QUIZ', 'CREATOR'];
 
 function renderBrandiMenuSlider() {
   if (!brandiMenuSlider) return;
@@ -2492,8 +2814,8 @@ function setBrandiMenu(index, opts = {}) {
 }
 
 async function renderBrandiCustomerView() {
-  // Legacy view (menu now has QUIZ/APP/CREATOR). Route to APP preview.
-  brandState.step = 'app';
+  // Legacy view (menu now has QUIZ/CREATOR). Route to CREATOR.
+  brandState.step = 'builder';
   renderBrandView();
   return;
   brandModalBody.innerHTML = brandiBody();
@@ -2561,7 +2883,16 @@ async function renderBrandiCustomerView() {
   const quizBtn = root.querySelector('[data-quiz]');
   if (quizBtn) quizBtn.addEventListener('click', (e) => { e.stopPropagation(); setBrandiMenu(BRANDI_MENU.indexOf('QUIZ')); });
   const previewBtn = root.querySelector('[data-preview]');
-  if (previewBtn) previewBtn.addEventListener('click', (e) => { e.stopPropagation(); brandState._previewTarget = ''; setBrandiMenu(BRANDI_MENU.indexOf('PAGE')); });
+  if (previewBtn) previewBtn.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    const s = root.querySelector('.brand__appselect');
+    const target = (s && s.value) || brandState._previewTarget || brandState.slug || '';
+    if (target) {
+      try { await bootstrapEdit(target); return; } catch (err) { console.warn(err); }
+    }
+    brandState.step = 'builder';
+    setBrandiMenu(BRANDI_MENU.indexOf('CREATOR'));
+  });
 }
 
 async function renderBrandiAppView() {
@@ -2822,14 +3153,6 @@ function renderBrandiMenuContent(item) {
     renderBrandView();
     return;
   }
-  if (item === 'PAGE') {
-    // PAGE tab opens the page preview
-    brandState.step = 'app';
-    brandModal.querySelectorAll('.spine-fabbar').forEach(n => n.remove());
-    brandModalBody.style.paddingBottom = '';
-    renderBrandView();
-    return;
-  }
   if (item === 'CREATOR') {
     // CREATOR tab opens builder/landing creator content (keep edit step within CREATOR)
     if (!['landing','builder','edit','collections'].includes(brandState.step)) brandState.step = 'builder';
@@ -2920,6 +3243,7 @@ function renderWorkspacePicker() {
   sel.innerHTML = spineWorkspaces.map(w =>
     `<option value="${escapeAttr(w.slug)}">${escCard(w.name)}</option>`).join('');
   if (spineWorkspace) sel.value = spineWorkspace.slug;
+  syncFlatAuthUI();
 }
 function refreshBrandPagesList() {
   if (typeof window.spineRefreshBrandPages === 'function') {
@@ -3044,10 +3368,12 @@ async function initWorkspace() {
   }
   renderWorkspacePicker();
   const sel = document.getElementById('workspaceSelect');
-  if (sel) sel.addEventListener('change', async (e) => {
+  const flatSel = document.getElementById('flatWorkspaceSelect');
+  const onWorkspaceChange = async (e) => {
     const next = spineWorkspaces.find(w => w.slug === e.target.value);
     if (!next || (spineWorkspace && next.slug === spineWorkspace.slug)) return;
-    sel.disabled = true;
+    if (sel) sel.disabled = true;
+    if (flatSel) flatSel.disabled = true;
     try {
       await spineApiFetch('/api/workspaces/active', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -3065,9 +3391,12 @@ async function initWorkspace() {
       console.warn('workspace switch failed', err);
       renderWorkspacePicker();
     } finally {
-      sel.disabled = false;
+      if (sel) sel.disabled = false;
+      if (flatSel) flatSel.disabled = false;
     }
-  });
+  };
+  if (sel) sel.addEventListener('change', onWorkspaceChange);
+  if (flatSel) flatSel.addEventListener('change', onWorkspaceChange);
   await refreshSpineData();
   // The card (and its PAGES dropdown) is built before workspaces/members load,
   // so reload the saved page list once the active workspace is known.
@@ -3115,11 +3444,18 @@ function writeLocalApps(apps) {
 function buildGuestAppHtml(payload) {
   const v = BRAND_THEME_VARS[payload.theme] || BRAND_THEME_VARS.spine;
   const name = escCard(payload.brand || 'Business Page');
+  const shopSlug = brandFolderSlug(payload.brand || 'brand');
+  const shopOrigin = publicOrigin();
   const sections = (Array.isArray(payload.sections) ? payload.sections : []).map(row =>
     `<section>${(Array.isArray(row.cols) ? row.cols : []).map(col => `<div class="col">${
       (Array.isArray(col.elements) ? col.elements : []).map(el => {
         if (el.type === 'image') return el.src ? `<img src="${escCard(el.src)}" alt="${escCard(el.alt || '')}">` : '';
-        if (el.type === 'button') return `<a class="btn" href="#">${escCard(el.label || 'Go')}</a>`;
+        if (el.type === 'button') {
+          const action = String(el.action || '').trim() || (/(shop|collection)/i.test(String(el.label || '')) ? 'shop' : (/(get started|shopping list)/i.test(String(el.label || '')) ? 'collections' : ''));
+          const href = action === 'collections' ? `${shopOrigin}/shop/${shopSlug}#saved`
+            : action === 'shop' ? `${shopOrigin}/shop/${shopSlug}` : '#';
+          return `<a class="btn" href="${escCard(href)}">${escCard(el.label || 'Go')}</a>`;
+        }
         return `<h2>${escCard(el.title || '')}</h2><p>${escCard(el.text || '')}</p>`;
       }).join('')
     }</div>`).join('')}</section>`).join('');
@@ -3792,14 +4128,13 @@ function openBrandModal(menuIndex) {
   let idx = (typeof menuIndex === 'number') ? menuIndex : (brandState.menuIndex ?? 0);
   // default mapping if opening without explicit menu
   if (typeof menuIndex !== 'number') {
-    if (brandState.step === 'app' || brandState.step === 'customer') idx = BRANDI_MENU.indexOf('PAGE');
-    else if (brandState.step === 'builder' || brandState.step === 'landing' || brandState.step === 'edit' || brandState.step === 'collections') idx = BRANDI_MENU.indexOf('CREATOR');
+    if (['app', 'customer', 'builder', 'landing', 'edit', 'collections'].includes(brandState.step)) idx = BRANDI_MENU.indexOf('CREATOR');
     else idx = BRANDI_MENU.indexOf('QUIZ');
   }
   brandState.menuIndex = idx;
   // Avoid async server reload clobbering an in-progress template/theme apply.
   const hasActiveDesign = Boolean(brandState.slug || (Array.isArray(brandState.sections) && brandState.sections.length) || brandState.appliedTplId);
-  if (brandState.brandName && !_brandDesignDirty && !(hasActiveDesign && (idx === BRANDI_MENU.indexOf('CREATOR') || idx === BRANDI_MENU.indexOf('PAGE')))) {
+  if (brandState.brandName && !_brandDesignDirty && !(hasActiveDesign && idx === BRANDI_MENU.indexOf('CREATOR'))) {
     loadLatestBrandMd(brandState.brandName);
   }
   spineOpenModal(brandModal);
@@ -3809,8 +4144,7 @@ function openBrandModal(menuIndex) {
 function syncBrandiMenuToStep() {
   if (!brandModal || !brandModal.classList.contains('open')) return;
   let idx = brandState.menuIndex;
-  if (brandState.step === 'app' || brandState.step === 'customer') idx = BRANDI_MENU.indexOf('PAGE');
-  else if (brandState.step === 'builder' || brandState.step === 'landing' || brandState.step === 'edit' || brandState.step === 'collections') idx = BRANDI_MENU.indexOf('CREATOR');
+  if (['app', 'customer', 'builder', 'landing', 'edit', 'collections'].includes(brandState.step)) idx = BRANDI_MENU.indexOf('CREATOR');
   else if (brandState.step === 'quiz' || brandState.step === 'name') idx = BRANDI_MENU.indexOf('QUIZ');
   if (typeof idx === 'number' && idx >= 0 && idx !== brandState.menuIndex) {
     brandState.menuIndex = idx;
@@ -4049,7 +4383,7 @@ function renderLandingView() {
     d.dataset.tplId = tplId;
     d.className = 'tpl-slide' + (i === brandState.curTpl ? ' sel' : '') + (tplId === brandState.appliedTplId ? ' applied' : '');
     const src = t.img || t.href;
-    const preview = `<div class="tpl-thumb"><img src="${escapeAttr(src)}" alt="${escapeAttr(t.name)}" loading="lazy"></div>`;
+    const preview = `<div class="tpl-thumb"><img src="${escapeAttr(src)}" alt="${escapeAttr(t.name)}" loading="lazy">${templateMockupHtml(t)}</div>`;
     d.innerHTML = `${preview}<div class="tpl-meta"><div class="name">${escapeAttr(t.name)}</div><div class="tag">${escapeAttr(t.tag)}</div></div>`;
     d.addEventListener('click', (ev) => {
       if (dragMoved) { ev.stopPropagation(); ev.preventDefault(); return; }
@@ -4223,7 +4557,7 @@ function renderShopView() {
     </style>
     <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;">
       <div>
-        <h4 style="margin:0;font-size:.72rem;text-transform:uppercase;letter-spacing:.9px;color:var(--neon2);">STORE</h4>
+        <h4 style="margin:0;font-size:.72rem;text-transform:uppercase;letter-spacing:.9px;color:var(--neon2);">${escCard(brand)}'s Store</h4>
         <div style="font-size:.74rem;color:var(--muted);">${cols.length} collection${cols.length === 1 ? '' : 's'} · digital products</div>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -4985,7 +5319,7 @@ function renderSpineBuilder() {
     d.dataset.tplId = tplId;
     d.className = 'tpl-slide' + (i === brandState.curTpl ? ' sel' : '') + (tplId === brandState.appliedTplId ? ' applied' : '');
     const src = t.img || t.href;
-    const preview = `<div class="tpl-thumb"><img src="${escapeAttr(src)}" alt="${escapeAttr(t.name)}" loading="lazy"></div>`;
+    const preview = `<div class="tpl-thumb"><img src="${escapeAttr(src)}" alt="${escapeAttr(t.name)}" loading="lazy">${templateMockupHtml(t)}</div>`;
     d.innerHTML = `${preview}<div class="tpl-meta"><div class="name">${escapeAttr(t.name)}</div><div class="tag">${escapeAttr(t.tag)}</div></div>`;
     d.addEventListener('click', (ev) => {
       if (dragMoved) { ev.stopPropagation(); ev.preventDefault(); return; }
@@ -5094,11 +5428,12 @@ function renderSpineBuilder() {
       exportCanvas.querySelectorAll('[contenteditable]').forEach(n => n.removeAttribute('contenteditable'));
       exportCanvas.querySelectorAll('.el-card, .el-col').forEach(n => { n.classList.remove('el-dragging','el-dragover'); n.removeAttribute('draggable'); n.style.cursor=''; });
       const shopSlug = brandFolderSlug(brandState.brandName || 'brand');
+      const shopOrigin = publicOrigin();
       exportCanvas.querySelectorAll('button[data-action]').forEach((btn) => {
         const a = document.createElement('a');
         a.className = btn.className;
         a.textContent = btn.textContent;
-        a.href = btn.dataset.action === 'collections' ? `/shop/${shopSlug}#saved` : `/shop/${shopSlug}`;
+        a.href = btn.dataset.action === 'collections' ? `${shopOrigin}/shop/${shopSlug}#saved` : `${shopOrigin}/shop/${shopSlug}`;
         btn.replaceWith(a);
       });
       const featuresHtml = exportCanvas.innerHTML.replace(/border(?!-radius)[^:"]*:[^;"]*;?/g,'').replace(/outline[^:"]*:[^;"]*;?/g,'');
@@ -5142,7 +5477,7 @@ function renderSpineBuilder() {
       saveMsg.style.color = 'var(--paid)';
       const viewUrl = brandState.published.pageUrl;
       const viewOpenUrl = /^(blob:|data:)/i.test(viewUrl) ? viewUrl : `${viewUrl}${viewUrl.includes('?') ? '&' : '?'}v=${Date.now()}`;
-      saveMsg.innerHTML = `SAVED ✓ ${escCard(data.file)} <button type="button" class="mini" id="pcPreviewBtn" style="margin-left:6px;">VIEW</button>`;
+      saveMsg.innerHTML = `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><span style="color:var(--paid);font-weight:700;">SAVED ✓</span><button type="button" class="mini" id="pcPreviewBtn">VIEW</button></div>`;
       const pbtn = saveMsg.querySelector('#pcPreviewBtn');
       if (pbtn) pbtn.addEventListener('click', (ev)=>{ ev.stopPropagation(); window.open(viewOpenUrl, '_blank'); });
     } catch (err) {
@@ -5170,7 +5505,7 @@ function renderSpineBuilder() {
       || pageUrlFor({ file: brandState.slug, url: '/' + String(brandState.slug).replace(/^\//, '') });
     if (viewUrl) {
       const viewOpenUrl = /^(blob:|data:)/i.test(viewUrl) ? viewUrl : `${viewUrl}${viewUrl.includes('?') ? '&' : '?'}v=${Date.now()}`;
-      saveMsg.innerHTML = `<button type="button" class="mini" id="pcPreviewBtn" style="margin-left:6px;">VIEW</button>`;
+      saveMsg.innerHTML = `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><span style="color:var(--paid);font-weight:700;">SAVED ✓</span><button type="button" class="mini" id="pcPreviewBtn">VIEW</button></div>`;
       const pbtn = saveMsg.querySelector('#pcPreviewBtn');
       if (pbtn) pbtn.addEventListener('click', (ev) => { ev.stopPropagation(); window.open(viewOpenUrl, '_blank'); });
     }
@@ -5260,9 +5595,8 @@ function showPublished({ pageUrl, srcUrl }) {
   msg.style.color = 'var(--paid)';
   const viewOpenUrl = local ? String(pageUrl || '') : `${pageUrl}${String(pageUrl || '').includes('?') ? '&' : '?'}v=${Date.now()}`;
   msg.innerHTML = `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-    <span style="color:var(--paid);font-weight:700;">${local ? '✓ SAVED LOCALLY' : '✓ PUBLISHED'}</span>
-    ${pageUrl ? `<button type="button" class="mini" id="localPreviewBtn">${local ? 'VIEW LOCAL APP' : 'VIEW'}</button>` : ''}
-    ${local ? '<span style="font-size:.7rem;color:var(--muted);">Only in this browser · nothing uploaded</span>' : ''}
+    <span style="color:var(--paid);font-weight:700;">SAVED ✓</span>
+    ${pageUrl ? `<button type="button" class="mini" id="localPreviewBtn">VIEW</button>` : ''}
   </div>`;
   msg.querySelector('#localPreviewBtn')?.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -5338,19 +5672,14 @@ async function publishBrandApp(opts = {}) {
 
     runBrandItAfterSave();
     if (opts.navigate !== false) {
-      // open the Page editor for the current app (last used theme), instead of opening .md in new tab
-      brandState.step = 'edit';
-      if (typeof brandModalTitle!=='undefined' && brandModalTitle) brandModalTitle.textContent = (data.file || 'EDIT PAGE');
+      // open CREATOR for the current app after save/publish
+      brandState.step = 'builder';
+      brandState._previewTarget = data.file || brandState._previewTarget;
+      if (typeof brandModalTitle!=='undefined' && brandModalTitle) brandModalTitle.textContent = 'CREATOR';
+      try { setBrandiMenu(BRANDI_MENU.indexOf('CREATOR'), { skipRender: true }); } catch (e) {}
+      brandState.menuIndex = BRANDI_MENU.indexOf('CREATOR');
       renderBrandView();
       spineOpenModal(brandModal);
-      // ensure published links/status visible in editor
-      showPublished(brandState.published);
-      const fileLabel = brandModalBody.querySelector('#editFile');
-      if (fileLabel) fileLabel.textContent = data.mdFile;
-      const srcPreviewBtn = brandModalBody.querySelector('#appSourcePreviewBtn');
-      if (srcPreviewBtn) srcPreviewBtn.title = `Source · ${data.mdFile}`;
-      const restoreBtn = brandModalBody.querySelector('#appRestoreBtn');
-      if (restoreBtn) restoreBtn.title = `Restore from backup · ${data.mdFile}`;
     }
   } catch (err) {
     if (msg) { msg.style.color = 'var(--unpaid)'; msg.textContent = `Publish failed: ${err.message}`; }
@@ -5379,7 +5708,7 @@ async function bootstrapEdit(file) {
   try {
     const data = await getEditor(file);
     brandState = {
-      step: 'edit',
+      step: 'builder',
       quizIdx: 0,
       quizAns: data.answers || {},
       brandName: data.brand || 'Business Page',
@@ -5402,12 +5731,13 @@ async function bootstrapEdit(file) {
     const idx = TEMPLATES.findIndex((t) => t.name === data.template);
     if (idx >= 0) brandState.curTpl = idx;
     syncTranscriptToBrandi(data.source || '');
-    brandModalTitle.textContent = data.file;
+    if (typeof brandModalTitle!=='undefined' && brandModalTitle) brandModalTitle.textContent = 'CREATOR';
     if (typeof brandBackBtn!=='undefined' && brandBackBtn) brandBackBtn.disabled = false;
     spineOpenModal(brandModal);
-    // Open in CREATOR tab with this app loaded for editing/viewing
-    try { setBrandiMenu(BRANDI_MENU.indexOf('CREATOR')); } catch(e) {}
-    brandState.step = 'edit';
+    // Open in CREATOR tab with this app loaded for editing
+    try { setBrandiMenu(BRANDI_MENU.indexOf('CREATOR'), { skipRender: true }); } catch(e) {}
+    brandState.menuIndex = BRANDI_MENU.indexOf('CREATOR');
+    brandState.step = 'builder';
     renderBrandView();
     history.replaceState(null, '', location.pathname);
   } catch (err) {
@@ -5436,7 +5766,7 @@ if (_brandEditTopBtn) _brandEditTopBtn.addEventListener('click', async (e) => {
   if (target) {
     try { await bootstrapEdit(target); } catch (err) { console.warn(err); }
   } else {
-    brandState.step = 'edit';
+    brandState.step = 'builder';
     renderBrandView();
   }
   const _be = document.getElementById('brandEditBtn'); if (_be) _be.style.display = 'none';
@@ -5486,6 +5816,7 @@ stageEl.addEventListener('click', (e) => {
 });
 
 buildAgentCards();
+applyThemeMode();
 
 // ---------- Spine core click effect ----------
 const coreBtn = document.getElementById('coreBtn');
@@ -5835,6 +6166,7 @@ function updateMemberUI() {
     if (authBtn) { authBtn.textContent = 'Sign in'; authBtn.classList.add('neon'); }
     if (logoutBtn) logoutBtn.style.display = 'none';
   }
+  syncFlatAuthUI();
 }
 // Auto-login: on every open, sign in as admin — no manual login. Set false to require manual login again.
 const AUTO_ADMIN_LOGIN = true;
@@ -6009,13 +6341,16 @@ document.getElementById('authUsernameSave')?.addEventListener('click', async () 
   }
 });
 document.getElementById('memberAuthBtn')?.addEventListener('click', () => { openAuthModal(spineMember ? 'account' : 'login'); });
-document.getElementById('memberLogoutBtn')?.addEventListener('click', async () => {
+document.getElementById('flatAuthBtn')?.addEventListener('click', () => { openAuthModal(spineMember ? 'account' : 'login'); });
+async function doLogout() {
   if (!isGuest()) {
     try { await fetch(`${apiBase()}/api/members?action=logout`, { method: 'POST', credentials: 'same-origin' }); } catch {}
   }
   setGuestMode(true);
   updateMemberUI();
-});
+}
+document.getElementById('memberLogoutBtn')?.addEventListener('click', doLogout);
+document.getElementById('flatLogoutBtn')?.addEventListener('click', doLogout);
 document.getElementById('authCloseBtn')?.addEventListener('click', closeAuthModal);
 document.getElementById('authSubmitBtn')?.addEventListener('click', submitAuth);
 document.getElementById('authGuestBtn')?.addEventListener('click', () => {
