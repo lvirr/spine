@@ -37,4 +37,4 @@ Persistent context for future sessions. Keep this file updated when durable fact
 - Memory detail: `/Users/lucianvirtic/.claude/projects/-Users-lucianvirtic-spine/memory/`.
 
 ## Test baseline
-- 59/59 passing on the working tree (2026-12-23): 43 baseline at `f3a595d` + 7 in `test/clerk-auth.test.mjs` + 8 in `test/instagram-api.test.mjs`. The `test/app-limits.test.mjs` fix is still uncommitted (HEAD has 1 failure, BRAND page list). If tests regress, first suspect `data.json` drift from a running dev server.
+- 59/59 passing on the working tree (2026-12-23): 43 baseline at `f3a595d` + 7 in `test/clerk-auth.test.mjs` + 8 in `test/instagram-api.test.mjs`. `test/app-limits.test.mjs` expectation for `BRANDI_MENU` fixed to match `index.html` (was failing at HEAD). If tests regress, first suspect `data.json` drift from a running dev server.

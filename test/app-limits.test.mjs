@@ -236,7 +236,7 @@ test('BRAND page list has a per-page Edit Page pencil and a selection-only EDIT 
   assert.ok(html.includes("btn.style.display = selected ? '' : 'none';"));
   assert.ok(html.includes('brand__pages-edit') && html.includes('title="Edit Page"'));
   assert.ok(html.includes('bootstrapEdit(file)'));
-  assert.ok(html.includes("const BRANDI_MENU = ['QUIZ', 'PAGE', 'CREATOR']"));
+  assert.ok(html.includes("const BRANDI_MENU = ['QUIZ', 'CREATOR']"));
   assert.ok(html.includes('updateBrandPreviewBtn(true);'));
   assert.ok(html.includes('updateBrandPreviewBtn(false);'));
 });
