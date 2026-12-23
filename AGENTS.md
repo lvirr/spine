@@ -18,5 +18,13 @@ Persistent context for future sessions. Keep this file updated when durable fact
 - Pro tier caps: `maxApps` Pro = **10** (not 999); Free = 1. `proTier` feature flag gates Pro limits; local admin (`lucianvirtic`) gets Pro when flag on.
 - In JS template literals inside `index.html`, do NOT over-escape as `\${...}` — that prints literal `${...}` text. Use plain `${...}`.
 
+## Auth (Google sign-in via Clerk)
+- Login = "Continue with Google" when `CLERK_PUBLISHABLE_KEY` + `CLERK_SECRET_KEY` are in `.env.local`. Keys unset → old demo login (tests depend on it).
+- `.env.local` is gitignored. Holds AIRTABLE_* (copied from localbiz), ADMIN_EMAIL, CLERK_* (new Clerk app for spine, not localbiz's `just-osprey-25`). Never print or commit.
+- Server code: `plugins/auth/clerk.mjs` (session JWT verify, Clerk Backend user fetch), `plugins/auth/airtable-members.mjs` (DPS base `appxwsGR6DRlp3uR7`, Users + Memberships). Formulas must use Airtable FIELD IDs (display names 422).
+- clerk-js pinned 6.50.1 (6.50.6 too new under the 2-week rule).
+- Production worker (spine.moda) not wired yet; still demo login.
+- Memory detail: `/Users/lucianvirtic/.claude/projects/-Users-lucianvirtic-spine/memory/`.
+
 ## Test baseline
-- 43/43 passing as of commit `f3a595d` (2026-12-03). If tests regress, first suspect `data.json` drift from a running dev server.
+- 50/51 at this commit (2026-12-23): 43 baseline + 7 in `test/clerk-auth.test.mjs`. The 1 failure (`BRAND page list ...` in `test/app-limits.test.mjs`) is pre-existing at HEAD; its test fix is uncommitted, so not in this commit. If tests regress, first suspect `data.json` drift from a running dev server.

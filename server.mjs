@@ -10,8 +10,12 @@ import {
   listFeatures,
   setFeature
 } from './plugins/feature-config.mjs';
+import { clerkFrontendApi, fetchClerkUser, verifyClerkToken } from './plugins/auth/clerk.mjs';
+import { airtableConfig, findActiveMembership, isSafeEmail, upsertUser } from './plugins/auth/airtable-members.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
+// Local secrets (Clerk, Airtable, admin email). Existing env vars win; missing file is fine.
+try { process.loadEnvFile(path.join(ROOT, '.env.local')); } catch {}
 const DATA_FILE = path.join(ROOT, 'data.json');
 const PAGE_FILE = path.join(ROOT, 'index.html');
 const UPSTREAM = 'https://spine.moda';
@@ -148,7 +152,19 @@ if (mailStateChanged) save();
 function isLocalAdmin(member) {
   const email = String(member?.email || '').toLowerCase();
   const username = String(member?.username || '').toLowerCase();
-  return email === DEMO_MEMBER.email.toLowerCase() || username === DEMO_MEMBER.username.toLowerCase();
+  const adminEmail = String(process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+  return email === DEMO_MEMBER.email.toLowerCase()
+    || (!!adminEmail && email === adminEmail)
+    || username === DEMO_MEMBER.username.toLowerCase();
+}
+
+// Google sign-in is on when Clerk keys are in .env.local. Without them the old
+// typed-email demo login stays, so tests and keyless local runs keep working.
+function clerkConfig() {
+  const publishableKey = String(process.env.CLERK_PUBLISHABLE_KEY || '').trim();
+  const secretKey = String(process.env.CLERK_SECRET_KEY || '').trim();
+  const configured = !!(publishableKey && secretKey && clerkFrontendApi(publishableKey));
+  return { publishableKey, secretKey, configured };
 }
 
 async function memberLimits() {
@@ -810,6 +826,17 @@ async function handleApi(req, res, url, body, rawBody = null) {
     return sendJson(res, 200, { ok: true, active: ws });
   }
 
+  // Public, secret-free: which sign-in mode the browser should show.
+  if (p === '/api/auth/config' && req.method === 'GET') {
+    const cfg = clerkConfig();
+    return sendJson(res, 200, {
+      ok: true,
+      provider: cfg.configured ? 'clerk' : 'demo',
+      clerk: cfg.configured ? { publishableKey: cfg.publishableKey, strategy: 'oauth_google' } : null,
+      membershipStore: airtableConfig().configured
+    });
+  }
+
   if (p === '/api/members') {
     const action = url.searchParams.get('action') || 'me';
     const ws = data.workspaces.find(w => w.slug === data.active) || data.workspaces[0];
@@ -823,6 +850,7 @@ async function handleApi(req, res, url, body, rawBody = null) {
       brandCount: 1, appCount: ownedApps().length, ...await memberLimits()
     });
     if (action === 'register' && req.method === 'POST') {
+      if (clerkConfig().configured) return sendJson(res, 403, { ok: false, error: 'use_google_sign_in' });
       const email = String(body.email || '').trim().toLowerCase();
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
         return sendJson(res, 400, { ok: false, error: 'invalid_email' });
@@ -836,6 +864,57 @@ async function handleApi(req, res, url, body, rawBody = null) {
       renameDefaultWorkspace(data, previousUsername);
       save();
       return sendJson(res, 201, await memberPayload({ demo: true }));
+    }
+    // Google (Clerk) login: identity comes from a verified session JWT, never from typed text.
+    if (action === 'login' && req.method === 'POST' && clerkConfig().configured) {
+      const cfg = clerkConfig();
+      const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
+      if (!token) return sendJson(res, 401, { ok: false, error: 'missing_session' });
+      let session;
+      try {
+        session = await verifyClerkToken(token, { publishableKey: cfg.publishableKey });
+      } catch {
+        return sendJson(res, 401, { ok: false, error: 'invalid_session' });
+      }
+      const store = airtableConfig();
+      if (!store.configured) return sendJson(res, 503, { ok: false, error: 'membership_store_not_configured' });
+      let identity;
+      let membership;
+      let record;
+      try {
+        identity = await fetchClerkUser(session.userId, { secretKey: cfg.secretKey });
+        if (!isSafeEmail(identity.email)) return sendJson(res, 400, { ok: false, error: 'no_usable_email' });
+        membership = await findActiveMembership(store, session.userId);
+        record = await upsertUser(store, {
+          email: identity.email,
+          name: identity.name,
+          avatar: identity.imageUrl,
+          membershipStatus: membership ? 'active' : 'none'
+        });
+      } catch {
+        return sendJson(res, 502, { ok: false, error: 'identity_store_failed' });
+      }
+      const email = identity.email;
+      const previousUsername = data.member && data.member.username;
+      const same = !!data.member && String(data.member.email || '').toLowerCase() === email;
+      let username = usernameFromEmail(email);
+      if (username.length < 3) username = `${username}spine`.slice(0, 24);
+      if (same && data.member.username) username = data.member.username;
+      data.member = {
+        ...(same ? data.member : {}),
+        email,
+        username,
+        clerkUserId: session.userId,
+        displayName: identity.name,
+        avatarUrl: identity.imageUrl,
+        airtableUserId: record.id,
+        createdAt: same ? (data.member.createdAt || new Date().toISOString()) : new Date().toISOString(),
+        usernameEditedAt: same ? (data.member.usernameEditedAt || null) : null
+      };
+      data.memberPlan = membership ? 'pro' : 'free';
+      renameDefaultWorkspace(data, previousUsername);
+      save();
+      return sendJson(res, 200, await memberPayload({ provider: 'clerk', created: record.created }));
     }
     if (action === 'login' && req.method === 'POST') {
       const raw = String(body.identifier || body.email || body.username || '').trim().toLowerCase();

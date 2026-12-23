@@ -1219,6 +1219,8 @@
     </button>
     <h3 id="authTitle">Sign in to Spine</h3>
     <p id="authSubtitle"></p>
+    <button class="btn neon" id="authGoogleBtn" type="button" style="display:none;width:100%;margin:2px 0 10px;">Continue with Google</button>
+    <div class="auth-msg" id="authConfigNote" style="display:none;font-size:.68rem;color:var(--muted);margin-bottom:8px;">Google sign-in needs Clerk keys in .env.local. Demo login below.</div>
     <div id="authRegisterFields" style="display:none;">
       <label for="authFullName">Full name</label>
       <input id="authFullName" type="text" autocomplete="name" placeholder="Your full name">
@@ -6140,7 +6142,19 @@ function openAuthModal(mode = 'login', focusPlugin) {
     if (sw) sw.innerHTML = isReg ? 'Already have an account? <button id="authSwitchBtn" type="button">Sign in</button>' : 'No account? <button id="authSwitchBtn" type="button">Register</button>';
     if (pwd) pwd.autocomplete = isReg ? 'new-password' : 'current-password';
   }
-  let focusEl = isAccount ? document.getElementById('authCloseBtn') : document.getElementById('authEmail');
+  // Clerk mode: email/password are hidden, so the Google button takes focus.
+  const googleMode = !isAccount && clerkConfigured();
+  const gBtn = document.getElementById('authGoogleBtn');
+  const cfgNote = document.getElementById('authConfigNote');
+  if (idGrid) idGrid.style.display = googleMode ? 'none' : '';
+  if (gBtn) gBtn.style.display = googleMode ? '' : 'none';
+  if (cfgNote) cfgNote.style.display = (!isAccount && spineAuthConfig && !googleMode) ? '' : 'none';
+  if (googleMode) {
+    [reg, pwd, pwdLabel, submit, sw].forEach(el => { if (el) el.style.display = 'none'; });
+    if (title) title.textContent = 'Sign in to Spine';
+    if (subtitle) { subtitle.style.display = ''; subtitle.textContent = 'Sign in with Google to save your pages to your account.'; }
+  }
+  let focusEl = isAccount ? document.getElementById('authCloseBtn') : (googleMode ? gBtn : document.getElementById('authEmail'));
   if (isAccount && focusPlugin) {
     const pluginEl = document.querySelector(`#pluginsList [data-plugin="${focusPlugin}"]`);
     if (pluginEl) {
@@ -6203,7 +6217,127 @@ function applyAutoAdmin() {
     if (brandState && !brandState.selectedCustomer) brandState.selectedCustomer = spineMember.customerName || spineMember.fullName;
   }
 }
+// ---------- Google sign-in (Clerk) ----------
+// The server says which sign-in mode to use. The publishable key is public; the secret stays server-side.
+const CLERK_JS_VERSION = '6.50.1'; // pinned; published 2026-12-03
+let spineAuthConfig = null;
+let clerkLoading = null;
+async function loadSpineAuthConfig() {
+  if (spineAuthConfig) return spineAuthConfig;
+  try {
+    const res = await fetch(`${apiBase()}/api/auth/config`, { credentials: 'same-origin' });
+    spineAuthConfig = await res.json();
+  } catch {
+    spineAuthConfig = { ok: false, provider: 'demo', clerk: null };
+  }
+  return spineAuthConfig;
+}
+function clerkConfigured() {
+  return !!(spineAuthConfig && spineAuthConfig.provider === 'clerk' && spineAuthConfig.clerk && spineAuthConfig.clerk.publishableKey);
+}
+function loadClerk() {
+  if (clerkLoading) return clerkLoading;
+  clerkLoading = new Promise((resolve, reject) => {
+    if (!clerkConfigured()) { clerkLoading = null; reject(new Error('google_sign_in_not_configured')); return; }
+    const s = document.createElement('script');
+    s.async = true;
+    s.crossOrigin = 'anonymous';
+    s.setAttribute('data-clerk-publishable-key', spineAuthConfig.clerk.publishableKey);
+    s.src = `https://cdn.jsdelivr.net/npm/@clerk/clerk-js@${CLERK_JS_VERSION}/dist/clerk.browser.js`;
+    s.onload = async () => {
+      try { await window.Clerk.load(); resolve(window.Clerk); }
+      catch (err) { clerkLoading = null; reject(err); }
+    };
+    s.onerror = () => { clerkLoading = null; reject(new Error('clerk_script_failed')); };
+    document.head.appendChild(s);
+  });
+  return clerkLoading;
+}
+function showAuthError(text) {
+  openAuthModal('login');
+  const msg = document.getElementById('authMsg');
+  if (msg) { msg.style.color = 'var(--unpaid)'; msg.textContent = text; }
+}
+async function startGoogleSignIn() {
+  if (location.protocol === 'file:') { showAuthError('Open Spine at http://localhost:8787 to sign in with Google.'); return; }
+  const msg = document.getElementById('authMsg');
+  if (msg) { msg.style.color = 'var(--muted)'; msg.textContent = 'Opening Google…'; }
+  try {
+    const clerk = await loadClerk();
+    await clerk.client.signIn.authenticateWithRedirect({
+      strategy: 'oauth_google',
+      redirectUrl: `${location.origin}/?spine_auth=sso`,
+      redirectUrlComplete: `${location.origin}/?spine_auth=done`
+    });
+  } catch (err) {
+    showAuthError(err.message === 'google_sign_in_not_configured' ? 'Google sign-in is not set up yet.' : 'Could not start Google sign-in.');
+  }
+}
+// Runs after Google redirects back. "sso" completes Clerk's OAuth handshake; "done" trades
+// the Clerk session for a server session (the token is verified on the server).
+async function completeGoogleReturn() {
+  const step = new URLSearchParams(location.search).get('spine_auth');
+  if (!step || !clerkConfigured()) return;
+  try {
+    const clerk = await loadClerk();
+    if (step === 'sso') {
+      await clerk.handleRedirectCallback({ signInFallbackRedirectUrl: `${location.origin}/?spine_auth=done` });
+      return;
+    }
+    if (step === 'done') {
+      const token = clerk.session ? await clerk.session.getToken() : null;
+      if (!token) throw new Error('no_session');
+      const res = await fetch(`${apiBase()}/api/members?action=login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        credentials: 'same-origin',
+        body: '{}'
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) throw new Error(data.error || 'login_failed');
+      applyAuthResponse(data);
+      updateMemberUI();
+      await initWorkspace();
+      renderAgentCards();
+    }
+  } catch (err) {
+    const why = {
+      no_session: 'Google sign-in did not finish. Try again.',
+      no_usable_email: 'Your Google account has no email address.',
+      invalid_session: 'Session expired. Try again.',
+      membership_store_not_configured: 'Membership store is not set up (Airtable keys).',
+      identity_store_failed: 'Could not reach the membership store. Try again.'
+    }[err.message] || 'Google sign-in failed. Try again.';
+    showAuthError(why);
+  } finally {
+    const p = new URLSearchParams(location.search);
+    p.delete('spine_auth');
+    history.replaceState({}, '', location.pathname + (p.toString() ? '?' + p.toString() : '') + location.hash);
+  }
+}
+// Shared by password sign-in and Google sign-in: copies the server's member state into the UI model.
+function applyAuthResponse(data) {
+  setGuestMode(false);
+  spineMember = normalizeMember(data.member || null);
+  if (spineMember) {
+    spineMember.brandCount = data.brandCount;
+    spineMember.maxBrands = data.maxBrands || MAX_MEMBER_BRANDS;
+    spineMember.plan = data.plan || 'free';
+    spineMember.maxWorkspaces = data.maxWorkspaces || 2;
+    spineMember.priorityPublishing = !!data.priorityPublishing;
+    spineMember.instagramScheduling = !!data.instagramScheduling;
+    spineMember.activityHistory = data.activityHistory || 50;
+    spineMember.username = data.member?.username || usernameFromEmail(spineMember.email);
+    spineMember.usernameEditable = !!data.usernameEditable;
+    spineMember.usernameDaysLeft = data.usernameDaysLeft ?? 15;
+    spineMember.maxApps = data.maxApps || 1;
+    spineMember.appCount = data.appCount || 0;
+    brandState.selectedCustomer = spineMember.customerName || spineMember.fullName;
+  }
+}
+
 async function refreshMember() {
+  await loadSpineAuthConfig();
   if (readGuestFlag()) {
     spineMember = null;
     memberLoaded = true;
@@ -6235,7 +6369,8 @@ async function refreshMember() {
     spineMember = null;
   }
   if (AUTO_ADMIN_LOGIN && isLocalApp()) {
-    applyAutoAdmin();
+    // With Google sign-in on, the local admin stand-in must not replace a real login.
+    if (!clerkConfigured()) applyAutoAdmin();
     // Auto-fill operator token for local development only
     setAdminToken(LOCAL_ADMIN_TOKEN);
   }
@@ -6245,6 +6380,10 @@ async function refreshMember() {
 }
 async function submitAuth() {
   const msg = document.getElementById('authMsg');
+  if (clerkConfigured() && authMode !== 'register') {
+    if (msg) { msg.style.color = 'var(--unpaid)'; msg.textContent = 'Use Continue with Google.'; }
+    return;
+  }
   const identifier = (document.getElementById('authEmail')?.value || '').trim();
   const password = (document.getElementById('authPassword')?.value || '');
   const fullName = (document.getElementById('authFullName')?.value || '').trim();
@@ -6280,23 +6419,7 @@ async function submitAuth() {
         : (data.error || 'Authentication failed.');
       throw new Error(err);
     }
-    setGuestMode(false);
-    spineMember = normalizeMember(data.member || null);
-    if (spineMember) {
-      spineMember.brandCount = data.brandCount;
-      spineMember.maxBrands = data.maxBrands || MAX_MEMBER_BRANDS;
-      spineMember.plan = data.plan || 'free';
-      spineMember.maxWorkspaces = data.maxWorkspaces || 2;
-      spineMember.priorityPublishing = !!data.priorityPublishing;
-      spineMember.instagramScheduling = !!data.instagramScheduling;
-      spineMember.activityHistory = data.activityHistory || 50;
-      spineMember.username = data.member?.username || usernameFromEmail(spineMember.email);
-      spineMember.usernameEditable = !!data.usernameEditable;
-      spineMember.usernameDaysLeft = data.usernameDaysLeft ?? 15;
-      spineMember.maxApps = data.maxApps || 1;
-      spineMember.appCount = data.appCount || 0;
-      brandState.selectedCustomer = spineMember.customerName || spineMember.fullName;
-    }
+    applyAuthResponse(data);
     updateMemberUI();
     await initWorkspace();
     renderAgentCards();
@@ -6346,6 +6469,7 @@ async function doLogout() {
   if (!isGuest()) {
     try { await fetch(`${apiBase()}/api/members?action=logout`, { method: 'POST', credentials: 'same-origin' }); } catch {}
   }
+  if (clerkLoading) { try { await (await clerkLoading).signOut(); } catch {} }
   setGuestMode(true);
   updateMemberUI();
 }
@@ -6353,6 +6477,7 @@ document.getElementById('memberLogoutBtn')?.addEventListener('click', doLogout);
 document.getElementById('flatLogoutBtn')?.addEventListener('click', doLogout);
 document.getElementById('authCloseBtn')?.addEventListener('click', closeAuthModal);
 document.getElementById('authSubmitBtn')?.addEventListener('click', submitAuth);
+document.getElementById('authGoogleBtn')?.addEventListener('click', startGoogleSignIn);
 document.getElementById('authGuestBtn')?.addEventListener('click', () => {
   setGuestMode(true);
   closeAuthModal();
@@ -6374,7 +6499,8 @@ document.addEventListener('click', (e) => {
     openAuthModal(authMode === 'login' ? 'register' : 'login');
   }
 });
-refreshMember().then(() => {
+refreshMember().then(async () => {
+  await completeGoogleReturn();
   const p = new URLSearchParams(location.search);
   if (p.get('verified') === '1') {
     openAuthModal(spineMember ? 'account' : 'login');
