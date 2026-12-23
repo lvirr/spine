@@ -1,0 +1,11 @@
+.storage/
+PDF - Draft formation documents - Vance's Spine, LLC/
+inbox/
+local.txt
+node_modules/
+*.log
+.DS_Store
+.env*
+# Instagram pipeline: scripts, media and session files are local-only, never static assets
+instagram/
+avatar/

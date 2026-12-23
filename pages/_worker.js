@@ -131,6 +131,14 @@ async function getState(env) {
       if (!Array.isArray(state[key])) state[key] = [];
     }
     let stateChanged = false;
+    // Meta token used to be queued as a post row (returned by GET, wiped by
+    // DELETE of the queue). Move any such row into credentials, out of the queue.
+    if (state.instagramPosts.some(row => row && 'token' in row)) {
+      const rows = state.instagramPosts.filter(row => row && 'token' in row);
+      state.instagramCredentials = state.instagramCredentials || { token: rows[0].token, igUserId: rows[0].igUserId || '', savedAt: rows[0].createdAt || null };
+      state.instagramPosts = state.instagramPosts.filter(row => !(row && 'token' in row));
+      stateChanged = true;
+    }
     if (!state.member || !state.member.username) {
       state.member = { ...DEMO_MEMBER, createdAt: new Date().toISOString(), usernameEditedAt: null };
       stateChanged = true;
@@ -918,8 +926,23 @@ async function handleApi(request, env, state, url, body) {
     if (env.ADMIN_TOKEN && request.headers.get('x-admin-token') !== env.ADMIN_TOKEN) {
       return json({ ok: false, error: 'unauthorized' }, 401);
     }
-    if (request.method === 'GET') return json({ ok: true, token: true, posts: state.instagramPosts || [] });
+    // Meta credentials live apart from the post queue: GET never returns the
+    // token, a token save never lands in the queue, and DELETE clears only the
+    // token unless ?queue=1 is passed.
+    if (request.method === 'GET') {
+      const creds = state.instagramCredentials || {};
+      return json({ ok: true, token: !!creds.token, igUserId: creds.igUserId || '', posts: state.instagramPosts || [] });
+    }
     if (request.method === 'POST') {
+      if (body && typeof body.token === 'string') {
+        state.instagramCredentials = {
+          token: body.token.trim(),
+          igUserId: String(body.igUserId || '').trim(),
+          savedAt: new Date().toISOString()
+        };
+        await saveState(env, state);
+        return json({ ok: true, token: !!state.instagramCredentials.token, igUserId: state.instagramCredentials.igUserId });
+      }
       const post = {
         id: `ig_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
         ...body, createdAt: new Date().toISOString()
@@ -930,7 +953,8 @@ async function handleApi(request, env, state, url, body) {
       return json({ ok: true, media_id: post.id, id: post.id });
     }
     if (request.method === 'DELETE') {
-      state.instagramPosts = [];
+      if (url.searchParams.get('queue') === '1') state.instagramPosts = [];
+      else state.instagramCredentials = {};
       await saveState(env, state);
       return json({ ok: true });
     }

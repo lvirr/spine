@@ -8,3 +8,18 @@ node_modules/
 .DS_Store
 .vercel
 .env*
+
+# Instagram pipeline (instagram/, avatar/): venv, render outputs, and
+# instagrapi session files (login state). Scripts, captions and docs stay tracked.
+instagram/.venv/
+instagram/**/*.mp4
+instagram/**/*.avi
+instagram/**/*.wav
+instagram/**/*.png
+instagram/**/*.jpg
+instagram/*.json
+avatar/**/*.png
+avatar/**/*.jpg
+
+# Python bytecode from the Instagram scripts
+__pycache__/

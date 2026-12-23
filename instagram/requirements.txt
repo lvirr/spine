@@ -1,0 +1,11 @@
+# Instagram pipeline deps (Python 3.12, Intel Mac).
+# opencv 5.0.x wheel links Homebrew libs (openexr/imath/libavif) that have moved on
+# this machine -> ImportError. 4.10.0.84 is the newest x86_64 macOS wheel that
+# imports cleanly. Rebuild:
+#   python3.12 -m venv instagram/.venv
+#   instagram/.venv/bin/pip install -r instagram/requirements.txt
+instagrapi==3.0.21
+numpy==2.5.3
+opencv-python-headless==4.10.0.84
+pillow==12.3.0
+imageio-ffmpeg==0.6.0
